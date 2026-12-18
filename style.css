@@ -1,0 +1,21 @@
+body {
+  margin: 0;
+  background: #fff;
+  color: #222;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.7;
+}
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 4rem 1.25rem;
+}
+a {
+  color: inherit;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #111;
+    color: #ddd;
+  }
+}
