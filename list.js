@@ -13,6 +13,7 @@
   var form = document.querySelector(".search-form");
   var input = form ? form.querySelector('input[name="q"]') : null;
   var basePath = "/" + section + "/";
+  var months = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var state = { tag: "", year: "", month: "", q: "", page: 1 };
   var pageInvalid = false;
   var posts = [];
@@ -89,10 +90,10 @@
   }
   function renderStatus() {
     var parts = [];
-    if (state.tag) parts.push("标签：" + state.tag);
-    if (state.year) parts.push("年份：" + state.year);
-    if (state.month) parts.push("月份：" + state.month);
-    if (state.q) parts.push("搜索：" + state.q);
+    if (state.tag) parts.push("Tag: " + state.tag);
+    if (state.year) parts.push("Year: " + state.year);
+    if (state.month) parts.push("Month: " + (months[parseInt(state.month, 10)] || state.month));
+    if (state.q) parts.push("Search: " + state.q);
     if (!parts.length) {
       status.hidden = true;
       summary.textContent = "";
@@ -162,7 +163,7 @@
     var prev = document.createElement("button");
     prev.type = "button";
     prev.className = "page-link";
-    prev.textContent = "上一页";
+    prev.textContent = "Previous";
     prev.disabled = state.page <= 1;
     prev.addEventListener("click", function () {
       goToPage(state.page - 1);
@@ -188,7 +189,7 @@
       button.type = "button";
       button.className = "page-link";
       button.textContent = String(token);
-      button.setAttribute("aria-label", "第 " + token + " 页");
+      button.setAttribute("aria-label", "Page " + token);
       button.addEventListener("click", function () {
         goToPage(token);
       });
@@ -197,7 +198,7 @@
     var next = document.createElement("button");
     next.type = "button";
     next.className = "page-link";
-    next.textContent = "下一页";
+    next.textContent = "Next";
     next.disabled = state.page >= totalPages;
     next.addEventListener("click", function () {
       goToPage(state.page + 1);
@@ -230,10 +231,10 @@
       list.appendChild(makeItem(post));
     });
     if (!posts.length) {
-      empty.textContent = "这里还没有文章。";
+      empty.textContent = "No posts yet.";
       empty.hidden = false;
     } else if (!filtered.length) {
-      empty.textContent = "没有符合条件的文章。";
+      empty.textContent = "No posts match your filters.";
       empty.hidden = false;
     } else {
       empty.hidden = true;

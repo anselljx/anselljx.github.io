@@ -12,7 +12,7 @@
   function apply(theme) {
     root.setAttribute("data-theme", theme);
     if (button) {
-      var label = theme === "dark" ? "切换到浅色" : "切换到深色";
+      var label = theme === "dark" ? "Switch to light" : "Switch to dark";
       button.setAttribute("aria-label", label);
       button.setAttribute("title", label);
     }

@@ -21,4 +21,4 @@ I'm trying to survive!! I'm going to learn CS61C, OS, and a lot more mathematics
 
 ## Find me
 
-The links are under my avatar: GitHub, Substack, LinkedIn, and an RSS feed if you would like to follow along.
+The links are under my avatar: GitHub, LinkedIn, YouTube, Substack, an RSS feed if you would like to follow along, and my email.

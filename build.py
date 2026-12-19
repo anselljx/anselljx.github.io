@@ -17,11 +17,29 @@ SECTIONS = {
 }
 ABOUT_SRC = SRC / "about.md"
 ABOUT_OUT = ROOT / "about.html"
+NOT_FOUND_OUT = ROOT / "404.html"
 INDEX_OUT = ROOT / "index.html"
 HIGHLIGHT_OUT = ROOT / "highlight.css"
 MATH_OUT = ROOT / "math.js"
 FEED_OUT = ROOT / "feed.xml"
 SITE_FILE = ROOT / "site.json"
+ICON_DIR = ROOT / "images" / "icons"
+
+MONTH_NAMES = [
+    "",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+]
 
 MARKDOWN_EXTENSIONS = ["fenced_code", "codehilite", "tables", "pymdownx.arithmatex"]
 MARKDOWN_CONFIG = {
@@ -49,13 +67,7 @@ MATH_JS = r"""renderMathInElement(document.querySelector("article"), {
 });
 """
 
-ICONS = {
-    "github": '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>',
-    "substack": '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg>',
-    "linkedin": '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5.2 8.6H2.1V20h3.1V8.6zM3.65 3.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM20.9 13.2c0-3.1-1.7-5-4.3-5-1.6 0-2.8.9-3.4 2v-1.6H10.1V20h3.1v-5.9c0-1.4.6-2.4 1.9-2.4 1.2 0 1.8.9 1.8 2.4V20h3.1v-6.8z"/></svg>',
-    "rss": '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4.5 10.5a9 9 0 0 1 9 9"/><path d="M4.5 4.5a15 15 0 0 1 15 15"/><circle cx="6" cy="18" r="2" fill="currentColor" stroke="none"/></svg>',
-    "mail": '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>',
-}
+ICON_CACHE = {}
 
 
 def esc(value):
@@ -75,6 +87,7 @@ def load_site():
         )
     if not isinstance(site, dict):
         raise SystemExit("site.json：顶层必须是 JSON 对象")
+    site.setdefault("display_name", site.get("name", ""))
     site.setdefault("avatar", "/images/avatar.svg")
     site.setdefault("page_size", 10)
     site.setdefault("summary_length", 60)
@@ -86,12 +99,31 @@ def load_site():
 SITE = load_site()
 
 
+def clean_svg_root(match):
+    attrs = re.sub(
+        r"""\s+(?:fill|width|height|aria-hidden|focusable)\s*=\s*(?:"[^"]*"|'[^']*')""",
+        "",
+        match.group(1),
+        flags=re.I,
+    )
+    return f'<svg{attrs.rstrip()} fill="currentColor" aria-hidden="true" focusable="false">'
+
+
 def icon_svg(icon, name):
-    svg = ICONS.get(icon)
-    if svg:
-        return svg
-    letter = esc((name or "?").strip()[:1].upper() or "?")
-    return f'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><text x="12" y="17" text-anchor="middle" font-family="Verdana, sans-serif" font-size="14" font-weight="700" fill="currentColor">{letter}</text></svg>'
+    if icon in ICON_CACHE:
+        return ICON_CACHE[icon]
+    path = ICON_DIR / f"{icon}.svg"
+    if not path.exists():
+        print(f"警告：图标 {path.relative_to(ROOT).as_posix()} 不存在，使用备用图标")
+        letter = esc((name or "?").strip()[:1].upper() or "?")
+        svg = f'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><text x="12" y="17" text-anchor="middle" font-family="Verdana, sans-serif" font-size="14" font-weight="700">{letter}</text></svg>'
+    else:
+        raw = path.read_text(encoding="utf-8-sig")
+        raw = re.sub(r"<\?xml[^>]*\?>", "", raw, flags=re.S)
+        raw = re.sub(r"<!--.*?-->", "", raw, flags=re.S)
+        svg = re.sub(r"<svg\b([^>]*)>", clean_svg_root, raw, count=1, flags=re.S).strip()
+    ICON_CACHE[icon] = svg
+    return svg
 
 
 def social_links():
@@ -102,14 +134,14 @@ def social_links():
             continue
         name = str(link.get("name", ""))
         icon = str(link.get("icon", ""))
-        external = not url.startswith("/")
+        external = url.startswith("http://") or url.startswith("https://")
         attrs = f' href="{esc(url)}" aria-label="{esc(name)}" title="{esc(name)}"'
         if external:
             attrs += ' target="_blank" rel="noopener noreferrer"'
         items.append(f"<a{attrs}>{icon_svg(icon, name)}</a>")
     if not items:
         return ""
-    return f'<nav class="social" aria-label="社交链接">{"".join(items)}</nav>'
+    return f'<nav class="social" aria-label="Social links">{"".join(items)}</nav>'
 
 
 def read_document(path, require_date=True):
@@ -272,7 +304,7 @@ def sidebar_section(section, posts):
     year_items = []
     for index, (year, count, months) in enumerate(archive):
         month_items = "".join(
-            f'<li><a href="{esc(base + f"?year={year}&month={month}")}" data-filter data-year="{esc(year)}" data-month="{esc(month)}"><span>{int(month)} 月</span><span class="tag-count">{month_count}</span></a></li>'
+            f'<li><a href="{esc(base + f"?year={year}&month={month}")}" data-filter data-year="{esc(year)}" data-month="{esc(month)}"><span>{MONTH_NAMES[int(month)]}</span><span class="tag-count">{month_count}</span></a></li>'
             for month, month_count in months
         )
         open_attr = " open" if index == 0 else ""
@@ -333,19 +365,19 @@ def list_content(section, posts):
     page_size = int(SITE.get("page_size", 10))
     if posts:
         list_html = f'<ul class="post-list" data-post-list>{post_items(posts, False)}</ul>'
-        empty_text = "没有符合条件的文章。"
+        empty_text = "No posts match your filters."
         empty_attr = " hidden"
     else:
         list_html = '<ul class="post-list" data-post-list hidden></ul>'
-        empty_text = "这里还没有文章。"
+        empty_text = "No posts yet."
         empty_attr = ""
     return (
         f'<div class="list-page" data-list-page data-section="{section}" data-posts-url="{esc(f"/{section}/posts.json")}" data-page-size="{page_size}">'
         f'<h1 class="page-title">{esc(label)}</h1>'
-        '<div class="filter-status" data-filter-status hidden>当前筛选：<span data-filter-summary></span><button type="button" class="clear-filters" data-clear-filters>清除全部</button></div>'
+        '<div class="filter-status" data-filter-status hidden>Filters: <span data-filter-summary></span><button type="button" class="clear-filters" data-clear-filters>Clear all</button></div>'
         f'{list_html}'
         f'<p class="empty" data-empty{empty_attr}>{esc(empty_text)}</p>'
-        '<nav class="pagination" data-pagination aria-label="分页" hidden></nav>'
+        '<nav class="pagination" data-pagination aria-label="Pagination" hidden></nav>'
         '</div>'
     )
 
@@ -353,7 +385,7 @@ def list_content(section, posts):
 def home_content(posts):
     if posts:
         return f'<ul class="post-list">{post_items(posts, True)}</ul>'
-    return '<p class="empty">这里还没有文章。</p>'
+    return '<p class="empty">No posts yet.</p>'
 
 
 def absolute_url(path):
@@ -362,20 +394,44 @@ def absolute_url(path):
 
 def absolutize_html(content):
     base = SITE["site_url"].rstrip("/")
-    pattern = re.compile(r"""(\b(?:href|src)=["'])(/(?!/))""", re.I)
-    return pattern.sub(lambda match: match.group(1) + base + match.group(2), content)
+    content = re.sub(
+        r"""(\b(?:href|src)=["'])(/(?!/))""",
+        lambda match: match.group(1) + base + match.group(2),
+        content,
+        flags=re.I,
+    )
+
+    def srcset_repl(match):
+        candidates = []
+        for candidate in match.group(2).split(","):
+            parts = candidate.strip().split()
+            if not parts:
+                continue
+            url = parts[0]
+            if url.startswith("/") and not url.startswith("//"):
+                url = base + url
+            parts[0] = url
+            candidates.append(" ".join(parts))
+        return match.group(1) + ", ".join(candidates) + match.group(3)
+
+    return re.sub(
+        r"""(\bsrcset=["'])([^"']*)(["'])""",
+        srcset_repl,
+        content,
+        flags=re.I,
+    )
 
 
-def feed_xml(posts):
-    site_url = SITE["site_url"].rstrip("/")
-    feed = ET.Element("feed", {"xmlns": "http://www.w3.org/2005/Atom", "xml:lang": "zh-CN"})
-    ET.SubElement(feed, "title").text = SITE["name"]
+def feed_xml(posts, title, feed_url, alternate_url):
+    feed = ET.Element("feed", {"xmlns": "http://www.w3.org/2005/Atom", "xml:lang": "en"})
+    ET.SubElement(feed, "title").text = title
     ET.SubElement(feed, "subtitle").text = SITE["intro"]
-    ET.SubElement(feed, "id").text = site_url + "/"
-    ET.SubElement(feed, "link", {"href": site_url + "/", "rel": "alternate", "type": "text/html"})
-    ET.SubElement(feed, "link", {"href": site_url + "/feed.xml", "rel": "self", "type": "application/atom+xml"})
+    ET.SubElement(feed, "id").text = feed_url
+    ET.SubElement(feed, "link", {"href": alternate_url, "rel": "alternate", "type": "text/html"})
+    ET.SubElement(feed, "link", {"href": feed_url, "rel": "self", "type": "application/atom+xml"})
     author = ET.SubElement(feed, "author")
-    ET.SubElement(author, "name").text = SITE["name"]
+    ET.SubElement(author, "name").text = SITE.get("display_name", SITE["name"])
+    ET.SubElement(feed, "generator").text = SITE["name"]
     if posts:
         updated = f"{posts[0]['date']}T00:00:00+08:00"
     else:
@@ -384,10 +440,13 @@ def feed_xml(posts):
     for post in posts[:20]:
         entry = ET.SubElement(feed, "entry")
         ET.SubElement(entry, "title").text = post["title"]
-        ET.SubElement(entry, "link", {"href": absolute_url(post["url"]), "rel": "alternate", "type": "text/html"})
         ET.SubElement(entry, "id").text = absolute_url(post["url"])
+        ET.SubElement(entry, "link", {"href": absolute_url(post["url"]), "rel": "alternate", "type": "text/html"})
+        ET.SubElement(entry, "published").text = f"{post['date']}T00:00:00+08:00"
         ET.SubElement(entry, "updated").text = f"{post['date']}T00:00:00+08:00"
         ET.SubElement(entry, "summary").text = post["summary"]
+        for tag in post["tags"]:
+            ET.SubElement(entry, "category", {"term": tag})
         content = ET.SubElement(entry, "content", {"type": "html"})
         content.text = absolutize_html(post["content"])
     ET.indent(feed, space="  ")
@@ -398,7 +457,13 @@ def feed_xml(posts):
 
 def render_shell(title, active, content, sidebar_extra="", search_action=None, list_js=False):
     site_name = SITE["name"]
+    display_name = SITE.get("display_name", site_name)
     full_title = f"{title} - {site_name}" if title else site_name
+    feed_href = "/feed.xml"
+    if active == "blog":
+        feed_href = "/blog/feed.xml"
+    elif active == "notes":
+        feed_href = "/notes/feed.xml"
     nav_items = [
         ("home", "Home", "/"),
         ("blog", "Blog", "/blog/"),
@@ -417,9 +482,10 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
         quote_html = f'<p class="site-quote">{esc(SITE["quote"])}{source_html}</p>'
     search_html = ""
     if search_action:
+        placeholder = "Search Blog" if search_action == "/blog/" else "Search Notes"
         search_html = (
             f'<form class="search-form" action="{esc(search_action)}" method="get">'
-            '<input type="search" name="q" placeholder="搜索" aria-label="搜索">'
+            f'<input type="search" name="q" placeholder="{placeholder}" aria-label="Search">'
             '</form>'
         )
     scripts = '<script src="/site.js"></script>'
@@ -430,12 +496,12 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
     if has_math:
         scripts += MATH_SCRIPTS
     return f'''<!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<link rel="alternate" type="application/atom+xml" title="{esc(site_name)}" href="/feed.xml">
+<link rel="alternate" type="application/atom+xml" title="{esc(site_name)}" href="{feed_href}">
 <title>{esc(full_title)}</title>
 {THEME_SCRIPT}
 <link rel="stylesheet" href="/highlight.css">
@@ -444,8 +510,11 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
 <body>
 <div class="layout">
 <aside class="sidebar">
-<a class="avatar" href="/about.html" aria-label="关于 {esc(site_name)}"><img src="{esc(SITE["avatar"])}" alt="{esc(site_name)}"></a>
+<div class="profile">
+<a class="avatar" href="/about.html" aria-label="About {esc(site_name)}"><img src="{esc(SITE["avatar"])}" alt="{esc(site_name)}"></a>
+<p class="display-name">{esc(display_name)}</p>
 {social_html}
+</div>
 {sidebar_extra}
 </aside>
 <div class="main">
@@ -454,9 +523,9 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
 <p class="tagline">{esc(SITE["intro"])}</p>
 {quote_html}
 </header>
-<nav class="top-nav" aria-label="主导航">
+<nav class="top-nav" aria-label="Main navigation">
 <ul class="nav-links">{nav_html}</ul>
-<div class="nav-tools">{search_html}<button type="button" class="theme-toggle" aria-label="切换深浅色" title="切换深浅色"></button></div>
+<div class="nav-tools">{search_html}<button type="button" class="theme-toggle" aria-label="Toggle theme" title="Toggle theme"></button></div>
 </nav>
 <main class="content">{content}</main>
 <footer class="site-footer">© {datetime.now().year} {esc(site_name)}</footer>
@@ -487,6 +556,9 @@ def clean_section(directory):
     posts_json = directory / "posts.json"
     if posts_json.exists():
         posts_json.unlink()
+    feed = directory / "feed.xml"
+    if feed.exists():
+        feed.unlink()
 
 
 def build():
@@ -523,6 +595,13 @@ def build():
             json.dumps(json_posts, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
+        section_feed = feed_xml(
+            posts,
+            f"{SITE['name']} - {info['label']}",
+            absolute_url(f"/{section}/feed.xml"),
+            absolute_url(f"/{section}/"),
+        )
+        (info["out"] / "feed.xml").write_text(section_feed, encoding="utf-8")
         index_page = render_shell(
             info["label"],
             section,
@@ -560,9 +639,26 @@ def build():
         False,
     )
     ABOUT_OUT.write_text(about_page, encoding="utf-8")
+    not_found_page = render_shell(
+        "Page not found",
+        "home",
+        '<article class="post"><h1>Page not found</h1><p>The page you are looking for does not exist.</p><p><a href="/">Back to home</a></p></article>',
+        "",
+        None,
+        False,
+    )
+    NOT_FOUND_OUT.write_text(not_found_page, encoding="utf-8")
     HIGHLIGHT_OUT.write_text(highlight_css(), encoding="utf-8")
     MATH_OUT.write_text(MATH_JS, encoding="utf-8")
-    FEED_OUT.write_text(feed_xml(all_posts), encoding="utf-8")
+    FEED_OUT.write_text(
+        feed_xml(
+            all_posts,
+            SITE["name"],
+            absolute_url("/feed.xml"),
+            absolute_url("/"),
+        ),
+        encoding="utf-8",
+    )
     print(f"文章数量：{len(all_posts)}")
 
 

@@ -1,5 +1,6 @@
 {
   "name": "anselljx",
+  "display_name": "Ansel Liu",
   "intro": "写代码，也写点别的。",
   "quote": "",
   "quote_source": "",
@@ -15,14 +16,19 @@
       "icon": "github"
     },
     {
-      "name": "Substack",
-      "url": "",
-      "icon": "substack"
-    },
-    {
       "name": "LinkedIn",
       "url": "",
       "icon": "linkedin"
+    },
+    {
+      "name": "YouTube",
+      "url": "",
+      "icon": "youtube"
+    },
+    {
+      "name": "Substack",
+      "url": "",
+      "icon": "substack"
     },
     {
       "name": "RSS",
@@ -30,9 +36,9 @@
       "icon": "rss"
     },
     {
-      "name": "Email",
+      "name": "Gmail",
       "url": "",
-      "icon": "mail"
+      "icon": "gmail"
     }
   ]
 }
