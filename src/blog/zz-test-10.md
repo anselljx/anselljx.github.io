@@ -1,7 +1,7 @@
 ---
 title: ZZ 分页测试 10
 date: 2026-12-10
-tags: zz, alpha
+tags: [zz, alpha]
 ---
 
 这是用于分页验证的第 10 篇测试文章。分页测试关键词会出现在这里，唯一编号是 unique10。

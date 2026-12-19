@@ -24,7 +24,7 @@
     },
     {
       "name": "YouTube",
-      "url": "http://www.youtube.com/@AnselLiu-lch",
+      "url": "https://www.youtube.com/@AnselLiu-lch",
       "icon": "youtube",
       "color": "#FF0000"
     },
@@ -36,7 +36,7 @@
     },
     {
       "name": "RSS",
-      "url": "/feed.xml",
+      "url": "https://anselljx.com/feed.xml",
       "icon": "rss",
       "color": "#FFA500"
     },

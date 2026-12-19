@@ -1,7 +1,7 @@
 ---
 title: ZZ 分页测试 01
 date: 2026-12-01
-tags: zz, beta
+tags: [zz, beta]
 ---
 
 这是用于分页验证的第 01 篇测试文章。分页测试关键词会出现在这里，唯一编号是 unique01。

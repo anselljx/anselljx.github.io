@@ -2,13 +2,17 @@
 setlocal
 set "message=%~1"
 if "%message%"=="" set "message=update"
-python clean_images.py
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python clean_images.py"
 if errorlevel 1 goto fail
-python make_favicon.py
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python make_favicon.py"
 if errorlevel 1 goto fail
-python build.py
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python -m pytest"
 if errorlevel 1 goto fail
-python check.py
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python build.py"
+if errorlevel 1 goto fail
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python check.py"
+if errorlevel 1 goto fail
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python check.py --privacy"
 if errorlevel 1 goto fail
 git add .
 if errorlevel 1 goto fail

@@ -1,7 +1,7 @@
 ---
 title: 公式渲染测试
 date: 2026-12-19
-tags: math, test
+tags: [math, test]
 summary: 一篇用于检查 KaTeX 行内公式、块公式、求和矩阵和代码块的测试文章。
 ---
 

@@ -3,10 +3,10 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).parent
-SOURCE = ROOT / "images" / "favicon-source.png"
-FAVICON = ROOT / "favicon.ico"
-FAVICON_32 = ROOT / "favicon-32.png"
-APPLE_TOUCH_ICON = ROOT / "apple-touch-icon.png"
+SOURCE = ROOT / "static" / "images" / "favicon-source.png"
+FAVICON = ROOT / "static" / "favicon.ico"
+FAVICON_32 = ROOT / "static" / "favicon-32.png"
+APPLE_TOUCH_ICON = ROOT / "static" / "apple-touch-icon.png"
 
 
 def main():

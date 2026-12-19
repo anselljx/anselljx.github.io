@@ -1,7 +1,7 @@
 ---
 title: Layout Test
 date: 2026-12-19
-tags: test, layout
+tags: [test, layout]
 ---
 
 This article checks the article layout, table of contents, section folding, image sizing, image zoom, wide tables, and wide formulas.
@@ -24,7 +24,7 @@ This is the first paragraph under Section Two. The wide image below is the first
 
 This is the second paragraph under Section Two. It should remain visible when the article is opened.
 
-![Wide image](../../images/zz-layout/wide.png)
+![Wide image](../../static/images/zz-layout/wide.png)
 
 This is the paragraph after the wide image. The image should shrink to the article width without causing a page-level horizontal scrollbar.
 
@@ -34,7 +34,7 @@ This is the first paragraph under Subsection Two. The next image is intentionall
 
 This is the second paragraph under Subsection Two. The following image checks the 50% width attribute.
 
-![Half image](../../images/zz-layout/half.png){: width="50%" }
+![Half image](../../static/images/zz-layout/half.png){: width="50%" }
 
 ## Section Three
 
@@ -42,7 +42,7 @@ This is the first paragraph under Section Three. The next image uses the small p
 
 This is the second paragraph under Section Three. The table below is intentionally wider than the article.
 
-![Small preset image](../../images/zz-layout/small-preset.png){: .small }
+![Small preset image](../../static/images/zz-layout/small-preset.png){: .small }
 
 | Column A | Column B | Column C | Column D | Column E | Column F | Column G | Column H | Column I | Column J | Column K | Column L | Column M | Column N | Column O | Column P | Column Q | Column R | Column S | Column T |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ This is the first paragraph under Section Four. It contains a small image that s
 
 This is the second paragraph under Section Four. The long formula below should scroll inside its own container.
 
-![Small image](../../images/zz-layout/small.png)
+![Small image](../../static/images/zz-layout/small.png)
 
 $$
 \begin{aligned}

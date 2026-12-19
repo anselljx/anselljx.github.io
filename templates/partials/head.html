@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="{{ site.intro }}">
+{% if favicon_svg %}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{% endif %}<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/atom+xml" title="{{ site_name }}" href="{{ feed_href }}">
+<title>{{ full_title }}</title>
+<script src="/site.js"></script>
+<link rel="stylesheet" href="/highlight.css">
+<link rel="stylesheet" href="/style.css">
+{% if has_math %}<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+{% endif %}</head>

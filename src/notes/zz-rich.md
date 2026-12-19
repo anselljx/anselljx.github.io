@@ -1,5 +1,5 @@
 ---
-tags: demo, writing
+tags: [demo, writing]
 date: 2026-12-19
 ---
 
@@ -18,7 +18,7 @@ This paragraph has a footnote[^1] and an inline formula $a^2 + b^2 = c^2$.
 
 ## 中文标题
 
-![Test image](../../images/zz-rich/test.jpg "测试图注")
+![Test image](../../static/images/zz-rich/test.jpg "测试图注")
 
 ```python
 def add(a, b):

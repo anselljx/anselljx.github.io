@@ -1,0 +1,4 @@
+<nav class="top-nav" aria-label="Main navigation">
+<ul class="nav-links">{% for key, label, href in [("home", "Home", "/"), ("blog", "Blog", "/blog/"), ("notes", "Notes", "/notes/"), ("about", "About", "/about.html")] %}<li><a href="{{ href }}"{% if key == active %} class="is-active" aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}</ul>
+<div class="nav-tools">{% if search_action %}<form class="search-form" action="{{ search_action }}" method="get"><input type="search" name="q" placeholder="{{ search_placeholder }}" aria-label="Search"></form>{% endif %}<button type="button" class="theme-toggle" aria-label="Toggle theme" title="Toggle theme"></button></div>
+</nav>

@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}{% if posts %}<ul class="post-list">{% for post in posts %}{% include "partials/post_item.html" %}{% endfor %}</ul>{% else %}<p class="empty">No posts yet.</p>{% endif %}{% endblock %}

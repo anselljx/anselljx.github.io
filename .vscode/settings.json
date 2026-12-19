@@ -1,6 +1,8 @@
 {
   "markdown.copyFiles.destination": {
-    "/src/blog/*": "../../images/${documentBaseName}/",
-    "/src/notes/*": "../../images/${documentBaseName}/"
+    "/src/blog/*": "../../static/images/${documentBaseName}/",
+    "/src/notes/*": "../../static/images/${documentBaseName}/",
+    "/drafts/blog/*": "../../static/images/${documentBaseName}/",
+    "/drafts/notes/*": "../../static/images/${documentBaseName}/"
   }
 }

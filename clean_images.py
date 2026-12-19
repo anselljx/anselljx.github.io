@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).parent
-IMAGES = ROOT / "images"
+IMAGES = ROOT / "static" / "images"
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 TECHNICAL_INFO = {
     "jfif",

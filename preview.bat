@@ -1,14 +1,10 @@
 @echo off
-python clean_images.py
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python clean_images.py"
 if errorlevel 1 exit /b 1
-python make_favicon.py
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python make_favicon.py"
 if errorlevel 1 exit /b 1
-if exist dev.py (
-  python dev.py
-  exit /b
-)
-python build.py
+powershell -NoProfile -ExecutionPolicy Bypass -Command "python build.py --drafts"
 if errorlevel 1 exit /b 1
-start "Preview Server" cmd /k "python -m http.server 8000"
+start "Preview Server" powershell -NoProfile -NoExit -Command "Set-Location dist; python -m http.server 8000"
 timeout /t 1 /nobreak >nul
 start "" "http://localhost:8000"

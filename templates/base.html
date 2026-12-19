@@ -1,0 +1,21 @@
+{% include "partials/head.html" %}
+<body>
+<div class="layout{% if article_page %} article-page{% endif %}">
+<aside class="sidebar">
+<div class="profile">
+<a class="avatar" href="/about.html" aria-label="About {{ site_name }}"><img src="{{ site.avatar }}" alt="{{ site_name }}"></a>
+<p class="display-name">{{ display_name }}</p>
+{% include "partials/social.html" %}
+</div>
+{% include "partials/sidebar_tags.html" %}
+</aside>
+<div class="main">
+{% include "partials/intro.html" %}
+{% include "partials/nav.html" %}
+<main class="content">{% block content %}{% endblock %}</main>
+<footer class="site-footer">© {{ year }} {{ site_name }}</footer>
+</div>
+</div>
+{% include "partials/scripts.html" %}
+</body>
+</html>

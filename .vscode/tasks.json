@@ -36,6 +36,21 @@
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "New Draft",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "new.py",
+        "${input:section}",
+        "${input:title}",
+        "--draft"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
     }
   ],
   "inputs": [
