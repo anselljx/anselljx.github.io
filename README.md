@@ -21,6 +21,7 @@ preview.bat
 ## 目录结构
 
 - `build.py`：命令行入口，支持 `python build.py --drafts`。
+- `delete.py`：删除文章和文章独占图片的工具。
 - `blogkit/`：构建包，包含 `config.py`、`content.py`、`render.py`、`feeds.py`、`assets.py`、`site.py`。
 - `templates/`：Jinja2 模板和局部模板。
 - `static/`：手写静态资源，构建时原样复制到 `dist/` 根目录，包括 `style.css`、`article.js`、`site.js`、`list.js`、favicon、`CNAME`、`images/` 和 `vendor/`。
@@ -157,6 +158,19 @@ print("hello")
 - `python build.py --drafts` 会把 `src/` 中 `draft: true` 的文章和 `drafts/` 中的文章一起纳入本地预览。
 - 正式构建、`publish.bat` 和 GitHub Actions 绝不包含 `drafts/` 或 `draft: true` 的文章。
 - 要把草稿正式发布，把文件从 `drafts/<栏目>/` 移到 `src/<栏目>/`，并确认文件头没有保留 `draft: true`。
+
+## 删除文章
+
+```powershell
+python delete.py
+python delete.py --list
+python delete.py --purge
+```
+
+- 删除后原文章 URL 会失效，网站上会返回 404。
+- 文章内容仍然留在 Git 历史和公开仓库中，删除文件不等于从互联网上抹掉。
+- 只想暂时下架但保留文件，可以使用 `draft: true`；文件仍然在公开仓库中。
+- 默认移动到 `.trash/<时间戳>/`，从 `.trash/` 按 `manifest.txt` 记录的路径手动移回即可恢复。
 
 ## 隐私与安全措施
 

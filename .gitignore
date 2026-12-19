@@ -1,6 +1,7 @@
 /dist/
 /drafts/
 /fonts/
+.trash/
 __pycache__/
 .venv/
 .env
