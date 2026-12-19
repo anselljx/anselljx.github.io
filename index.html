@@ -3,20 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>anselljx</title>
-<link rel="stylesheet" href="style.css">
+<script>
+(function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)})();
+</script>
+<link rel="stylesheet" href="/highlight.css">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<main>
-<header>
-<a class="brand" href="/">anselljx</a>
-<p class="tagline">boke。</p>
+<div class="layout">
+<aside class="sidebar">
+<a class="avatar" href="/about.html" aria-label="关于 anselljx"><img src="/images/avatar.svg" alt="anselljx"></a>
+
+
+</aside>
+<div class="main">
+<header class="intro-card">
+<a class="site-name" href="/">anselljx</a>
+<p class="tagline">写代码，也写点别的。</p>
 </header>
-<h2>文章</h2>
-<ul class="posts">
-<li><a href="posts/test.html">我的第一篇测试文章</a><time>2026-12-18</time></li>
-</ul>
-<footer>© 2026 anselljx</footer>
-</main>
+<nav class="top-nav" aria-label="主导航">
+<ul class="nav-links"><li><a href="/" class="is-active" aria-current="page">Home</a></li><li><a href="/blog/">Blog</a></li><li><a href="/notes/">Notes</a></li><li><a href="/about.html">About</a></li></ul>
+<div class="nav-tools"><button type="button" class="theme-toggle" aria-label="切换深浅色" title="切换深浅色"></button></div>
+</nav>
+<main class="content"><ul class="post-list"><li class="post-item"><div class="post-head"><a class="post-title" href="/notes/math-test.html">公式渲染测试</a><span class="post-section">Notes</span><time class="post-date" datetime="2026-12-19">2026-12-19</time></div><p class="post-summary">一篇用于检查 KaTeX 行内公式、块公式、求和矩阵和代码块的测试文章。</p></li><li class="post-item"><div class="post-head"><a class="post-title" href="/notes/myword.html">write my own words</a><span class="post-section">Notes</span><time class="post-date" datetime="2026-12-19">2026-12-19</time></div><p class="post-summary">I&#x27;d like to show all of you my work here.Not just this will mark a new repos to me,but mak…</p></li><li class="post-item"><div class="post-head"><a class="post-title" href="/blog/test.html">我的第一篇测试文章</a><span class="post-section">Blog</span><time class="post-date" datetime="2026-12-18">2026-12-18</time></div><p class="post-summary">这是正文第一段，支持加粗和斜体。</p></li><li class="post-item"><div class="post-head"><a class="post-title" href="/blog/title-escape.html">用 &lt;tag&gt; &amp; 符号测试标题</a><span class="post-section">Blog</span><time class="post-date" datetime="2025-11-03">2025-11-03</time></div><p class="post-summary">这是包含 &lt; 和 &amp; 的摘要，用来检查 HTML 转义。</p></li><li class="post-item"><div class="post-head"><a class="post-title" href="/notes/note-one.html">读书笔记：慢慢读</a><span class="post-section">Notes</span><time class="post-date" datetime="2024-10-21">2024-10-21</time></div><p class="post-summary">第一段故意写得长一些，用来测试自动摘要的截断逻辑。它会取正文第一段的前九十个字符，超过以后在末尾补上省略号。为了确保长度足够，这里再补充一些文字：读书是一件需要耐心的事情，记笔记也…</p></li><li class="post-item"><div class="post-head"><a class="post-title" href="/notes/note-two.html">工具清单</a><span class="post-section">Notes</span><time class="post-date" datetime="2023-03-08">2023-03-08</time></div><p class="post-summary">一篇带有手动摘要的笔记，用于测试列表页搜索和标签筛选。</p></li></ul></main>
+<footer class="site-footer">© 2026 anselljx</footer>
+</div>
+</div>
+<script src="/site.js"></script>
 </body>
 </html>
