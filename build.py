@@ -9,6 +9,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 import markdown
 from markdown.extensions.toc import slugify_unicode
+from PIL import Image
 from pygments.formatters import HtmlFormatter
 
 ROOT = Path(__file__).parent
@@ -43,7 +44,7 @@ MONTH_NAMES = [
     "December",
 ]
 
-MARKDOWN_EXTENSIONS = ["fenced_code", "codehilite", "tables", "pymdownx.arithmatex", "footnotes", "admonition", "toc", "sane_lists"]
+MARKDOWN_EXTENSIONS = ["fenced_code", "codehilite", "tables", "attr_list", "pymdownx.arithmatex", "footnotes", "admonition", "toc", "sane_lists"]
 MARKDOWN_CONFIG = {
     "codehilite": {
         "guess_lang": False,
@@ -351,6 +352,91 @@ def convert_figures(content):
     return pattern.sub(repl, content)
 
 
+def get_attribute(tag, name):
+    match = re.search(rf'\b{name}=(["\'])(.*?)\1', tag, re.I | re.S)
+    return match.group(2) if match else None
+
+
+def set_attribute(tag, name, value):
+    pattern = re.compile(rf'(\b{name}=)(["\'])(.*?)\2', re.I | re.S)
+    escaped = esc(value)
+    if pattern.search(tag):
+        return pattern.sub(lambda match: f"{match.group(1)}{match.group(2)}{escaped}{match.group(2)}", tag, count=1)
+    return re.sub(r"(\s*/?>)$", lambda match: f' {name}="{escaped}"{match.group(1)}', tag, count=1)
+
+
+def remove_attribute(tag, name):
+    return re.sub(rf'\s+\b{name}=(["\']).*?\1', "", tag, flags=re.I | re.S)
+
+
+def image_dimensions(path, src):
+    if src.startswith(("http://", "https://", "data:", "//")):
+        return None
+    parts = urlsplit(src)
+    raw_path = unquote(parts.path)
+    if not raw_path:
+        return None
+    if raw_path.startswith("/"):
+        target = ROOT / raw_path.lstrip("/")
+    else:
+        target = (path.parent / raw_path).resolve()
+    if not target.is_file():
+        return None
+    if target.suffix.lower() == ".svg":
+        try:
+            text = target.read_text(encoding="utf-8-sig", errors="replace")
+        except OSError:
+            return None
+        match = re.search(
+            r"""viewBox\s*=\s*["']\s*([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)\s*["']""",
+            text,
+            re.I,
+        )
+        if not match:
+            return None
+        width = float(match.group(3))
+        height = float(match.group(4))
+        if width <= 0 or height <= 0:
+            return None
+        return (f"{width:g}", f"{height:g}")
+    try:
+        with Image.open(target) as image:
+            return (str(image.width), str(image.height))
+    except Exception:
+        return None
+
+
+def enhance_images(path, content):
+    count = 0
+
+    def repl(match):
+        nonlocal count
+        tag = match.group(0)
+        src = get_attribute(tag, "src") or ""
+        classes = (get_attribute(tag, "class") or "").split()
+        user_sized = get_attribute(tag, "width") is not None or any(name in classes for name in ("small", "medium", "full"))
+        if user_sized:
+            tag = remove_attribute(tag, "height")
+        else:
+            dimensions = image_dimensions(path, src)
+            if dimensions:
+                tag = set_attribute(tag, "width", dimensions[0])
+                tag = set_attribute(tag, "height", dimensions[1])
+        tag = set_attribute(tag, "decoding", "async")
+        if count == 0:
+            tag = remove_attribute(tag, "loading")
+        else:
+            tag = set_attribute(tag, "loading", "lazy")
+        count += 1
+        return tag
+
+    return re.sub(r"<img\b[^>]*>", repl, content, flags=re.I)
+
+
+def wrap_tables(content):
+    return re.sub(r"(<table\b.*?</table>)", r'<div class="table-wrap">\1</div>', content, flags=re.S | re.I)
+
+
 def strip_navigation(content):
     content = re.sub(r'<details\b[^>]*class="toc"[^>]*>.*?</details>', "", content, flags=re.S | re.I)
     return re.sub(r'<a\b[^>]*class="headerlink"[^>]*>.*?</a>', "", content, flags=re.S | re.I)
@@ -373,6 +459,8 @@ def read_document(path, auto_toc=True):
     if updated_value:
         validate_date(updated_value, rel, "updated")
     draft = meta.get("draft", "").strip().lower() == "true"
+    fold = meta.get("fold", "").strip().lower() != "false"
+    zoom = meta.get("zoom", "").strip().lower() != "false"
     toc_setting = None
     if "toc" in meta:
         toc_value = meta["toc"].strip().lower()
@@ -387,15 +475,22 @@ def read_document(path, auto_toc=True):
     )
     content = md.convert(body)
     content = resolve_images(path, content)
+    content = enhance_images(path, content)
     content = convert_figures(content)
+    content = wrap_tables(content)
     heading_count = count_toc_entries(md.toc_tokens)
     show_toc = False
     if toc_setting is True:
         show_toc = True
     elif toc_setting is None and auto_toc and heading_count >= 3:
         show_toc = True
+    toc_html = ""
     if show_toc and md.toc:
-        content = f'<details class="toc" open><summary>Contents</summary>{md.toc}</details>' + content
+        toc_html = (
+            '<details class="toc article-toc" open><summary>Contents</summary>'
+            f'<div class="toc-panel"><p class="sidebar-title toc-title">On this page</p>{md.toc}</div>'
+            "</details>"
+        )
     clean_content = strip_navigation(content)
     summary = meta.get("summary", "").strip()
     if not summary:
@@ -410,6 +505,9 @@ def read_document(path, auto_toc=True):
         "content": content,
         "draft": draft,
         "toc": toc_setting,
+        "toc_html": toc_html,
+        "fold": fold,
+        "zoom": zoom,
     }
 
 
@@ -559,11 +657,15 @@ def article_content(post):
     updated = ""
     if post.get("updated"):
         updated = f'<span class="post-updated">Updated {esc(post["updated"])}</span>'
+    toc = post.get("toc_html", "")
+    layout_class = "article-layout has-toc" if toc else "article-layout"
+    fold = "true" if post.get("fold", True) else "false"
+    zoom = "true" if post.get("zoom", True) else "false"
     return (
-        '<article class="post">'
+        f'<article class="post" data-fold="{fold}" data-zoom="{zoom}">'
         f'<h1>{esc(post["title"])}</h1>'
         f'<p class="post-meta"><time datetime="{esc(post["date"])}">{esc(post["date"])}</time>{updated}{tags}</p>'
-        f'<div class="article-body">{post["content"]}</div>'
+        f'<div class="{layout_class}">{toc}<div class="article-body">{post["content"]}</div></div>'
         '</article>'
     )
 
@@ -665,7 +767,7 @@ def feed_xml(posts, title, feed_url, alternate_url):
     return xml
 
 
-def render_shell(title, active, content, sidebar_extra="", search_action=None, list_js=False):
+def render_shell(title, active, content, sidebar_extra="", search_action=None, list_js=False, article_page=False):
     site_name = SITE["name"]
     display_name = SITE.get("display_name", site_name)
     full_title = f"{title} - {site_name}" if title else site_name
@@ -687,9 +789,10 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
     social_html = social_links()
     quote_html = ""
     if SITE.get("quote"):
+        quote_html = f'<p class="site-quote">{esc(SITE["quote"])}</p>'
         source = SITE.get("quote_source", "")
-        source_html = f'<span class="quote-source"> — {esc(source)}</span>' if source else ""
-        quote_html = f'<p class="site-quote">{esc(SITE["quote"])}{source_html}</p>'
+        if source:
+            quote_html += f'<p class="quote-source">—— {esc(source)}</p>'
     search_html = ""
     if search_action:
         placeholder = "Search Blog" if search_action == "/blog/" else "Search Notes"
@@ -701,6 +804,8 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
     scripts = '<script src="/site.js"></script>'
     if list_js:
         scripts += '<script src="/list.js"></script>'
+    if article_page:
+        scripts += '<script src="/article.js"></script>'
     has_math = 'class="arithmatex"' in content
     math_head = f"{MATH_CSS}\n" if has_math else ""
     if has_math:
@@ -708,11 +813,13 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
     favicon_svg = ""
     if (ROOT / "favicon.svg").exists():
         favicon_svg = '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
+    layout_class = " article-page" if article_page else ""
     return f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{esc(SITE.get("intro", ""))}">
 {favicon_svg}<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -723,7 +830,7 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
 <link rel="stylesheet" href="/style.css">
 {math_head}</head>
 <body>
-<div class="layout">
+<div class="layout{layout_class}">
 <aside class="sidebar">
 <div class="profile">
 <a class="avatar" href="/about.html" aria-label="About {esc(site_name)}"><img src="{esc(SITE["avatar"])}" alt="{esc(site_name)}"></a>
@@ -735,7 +842,6 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
 <div class="main">
 <header class="intro-card">
 <a class="site-name" href="/">{esc(site_name)}</a>
-<p class="tagline">{esc(SITE["intro"])}</p>
 {quote_html}
 </header>
 <nav class="top-nav" aria-label="Main navigation">
@@ -802,6 +908,7 @@ def build():
                 sidebar,
                 f"/{section}/",
                 False,
+                article_page=True,
             )
             (info["out"] / f"{post['slug']}.html").write_text(page, encoding="utf-8")
         json_posts = [
