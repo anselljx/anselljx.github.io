@@ -4,6 +4,8 @@ set "message=%~1"
 if "%message%"=="" set "message=update"
 python clean_images.py
 if errorlevel 1 goto fail
+python make_favicon.py
+if errorlevel 1 goto fail
 python build.py
 if errorlevel 1 goto fail
 python check.py

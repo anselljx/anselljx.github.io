@@ -705,12 +705,17 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
     math_head = f"{MATH_CSS}\n" if has_math else ""
     if has_math:
         scripts += MATH_SCRIPTS
+    favicon_svg = ""
+    if (ROOT / "favicon.svg").exists():
+        favicon_svg = '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
     return f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="/favicon.ico" type="image/x-icon">
+{favicon_svg}<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/atom+xml" title="{esc(site_name)}" href="{feed_href}">
 <title>{esc(full_title)}</title>
 {THEME_SCRIPT}

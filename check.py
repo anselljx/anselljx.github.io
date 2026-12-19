@@ -13,8 +13,12 @@ class LinkParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links = []
+        self.icon_links = []
 
     def handle_starttag(self, tag, attrs):
+        data = dict(attrs)
+        if tag == "link" and data.get("rel") in ("icon", "apple-touch-icon"):
+            self.icon_links.append((data.get("rel"), data.get("href")))
         for name, value in attrs:
             if name in ("href", "src") and value:
                 self.links.append(value)
@@ -58,6 +62,8 @@ def main():
                 target = target / "index.html"
             if not target.exists():
                 issues.append(f"{rel} → 链接目标不存在：{link}")
+        if not any(rel_name == "icon" and href == "/favicon.ico" for rel_name, href in parser.icon_links):
+            issues.append(f"{rel} → head 缺少 /favicon.ico 的 icon 引用")
     for feed in (ROOT / "feed.xml", ROOT / "blog" / "feed.xml", ROOT / "notes" / "feed.xml"):
         rel = feed.relative_to(ROOT).as_posix()
         if not feed.exists():
@@ -77,6 +83,18 @@ def main():
             json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
             issues.append(f"{rel} → JSON 解析失败：{error}")
+    for name, expected_format in (("favicon.ico", "ICO"), ("favicon-32.png", "PNG"), ("apple-touch-icon.png", "PNG")):
+        path = ROOT / name
+        if not path.exists():
+            issues.append(f"{name} → 文件不存在")
+            continue
+        try:
+            with Image.open(path) as image:
+                image.load()
+                if image.format != expected_format:
+                    issues.append(f"{name} → 格式不是 {expected_format}，实际为 {image.format}")
+        except Exception as error:
+            issues.append(f"{name} → 图片无法打开：{error}")
     images = ROOT / "images"
     if images.exists():
         for path in sorted(images.rglob("*")):
