@@ -12,22 +12,22 @@
   "links": [
     {
       "name": "GitHub",
-      "url": "",
+      "url": "https://github.com/anselljx",
       "icon": "github"
     },
     {
       "name": "LinkedIn",
-      "url": "",
+      "url": "www.linkedin.com/in/ansel-liu-15000b441",
       "icon": "linkedin"
     },
     {
       "name": "YouTube",
-      "url": "",
+      "url": "http://www.youtube.com/@AnselLiu-lch",
       "icon": "youtube"
     },
     {
       "name": "Substack",
-      "url": "",
+      "url": "https://substack.com/@anselliu1",
       "icon": "substack"
     },
     {
@@ -37,7 +37,7 @@
     },
     {
       "name": "Gmail",
-      "url": "",
+      "url": "mailto:anselljx@gmail.com",
       "icon": "gmail"
     }
   ]
