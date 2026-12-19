@@ -134,17 +134,30 @@ button {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
-  color: var(--muted);
+  background: transparent;
+  color: var(--icon-color, var(--muted));
   line-height: 1;
+  transition: border-color 0.15s ease;
 }
 .social a:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: currentColor;
+}
+:root[data-theme="dark"] .social a[data-dark="true"] {
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .social a[data-dark="true"] {
+    color: var(--text);
+  }
 }
 .social svg {
   display: block;
   width: 50%;
   height: auto;
+  transition: transform 0.15s ease;
+}
+.social a:hover svg {
+  transform: scale(1.05);
 }
 .sidebar-section {
   margin-bottom: 1.5rem;
@@ -618,13 +631,9 @@ button {
 }
 .hello {
   margin: 0 0 1rem;
-  font-family: var(--font-body);
   font-size: clamp(1.7rem, 4.5vw, 2.4rem);
   font-weight: 700;
   line-height: 1.25;
-}
-.hello .wave {
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 .school {
   display: flex;

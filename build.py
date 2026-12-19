@@ -68,6 +68,14 @@ MATH_JS = r"""renderMathInElement(document.querySelector("article"), {
 """
 
 ICON_CACHE = {}
+DEFAULT_ICON_COLORS = {
+    "github": "#181717",
+    "linkedin": "#0A66C2",
+    "youtube": "#FF0000",
+    "substack": "#FF6719",
+    "rss": "#FFA500",
+    "gmail": "#EA4335",
+}
 
 
 def esc(value):
@@ -99,14 +107,57 @@ def load_site():
 SITE = load_site()
 
 
+def hex_luminance(value):
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        return None
+    channels = [int(value[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+    linear = [
+        channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+        for channel in channels
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def is_dark_on_dark(value):
+    luminance = hex_luminance(value)
+    if luminance is None:
+        return False
+    dark = hex_luminance("#141414")
+    return (luminance + 0.05) / (dark + 0.05) < 3
+
+
+def clean_svg_colors(svg):
+    def fill_repl(match):
+        if match.group(2).lower() == "none":
+            return match.group(0)
+        return ""
+
+    def stroke_repl(match):
+        if match.group(2).lower() == "none":
+            return match.group(0)
+        return ' stroke="currentColor"'
+
+    def tag_repl(match):
+        tag = match.group(1)
+        attrs = match.group(2) or ""
+        attrs = re.sub(r"""\s+fill=(["'])([^"']*)\1""", fill_repl, attrs, flags=re.I)
+        attrs = re.sub(r"""\s+stroke=(["'])([^"']*)\1""", stroke_repl, attrs, flags=re.I)
+        return f"<{tag}{attrs}>"
+
+    return re.sub(r"<([a-zA-Z][\w:-]*)(\s[^>]*)?>", tag_repl, svg)
+
+
 def clean_svg_root(match):
     attrs = re.sub(
-        r"""\s+(?:fill|width|height|aria-hidden|focusable)\s*=\s*(?:"[^"]*"|'[^']*')""",
+        r"""\s+(?:width|height|aria-hidden|focusable)\s*=\s*(?:"[^"]*"|'[^']*')""",
         "",
         match.group(1),
         flags=re.I,
     )
-    return f'<svg{attrs.rstrip()} fill="currentColor" aria-hidden="true" focusable="false">'
+    attrs = attrs.rstrip()
+    if not re.search(r"""\sfill\s*=""", attrs, flags=re.I):
+        attrs += ' fill="currentColor"'
+    return f'<svg{attrs} aria-hidden="true" focusable="false">'
 
 
 def icon_svg(icon, name):
@@ -116,11 +167,12 @@ def icon_svg(icon, name):
     if not path.exists():
         print(f"警告：图标 {path.relative_to(ROOT).as_posix()} 不存在，使用备用图标")
         letter = esc((name or "?").strip()[:1].upper() or "?")
-        svg = f'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><text x="12" y="17" text-anchor="middle" font-family="Verdana, sans-serif" font-size="14" font-weight="700">{letter}</text></svg>'
+        svg = f'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="700">{letter}</text></svg>'
     else:
         raw = path.read_text(encoding="utf-8-sig")
         raw = re.sub(r"<\?xml[^>]*\?>", "", raw, flags=re.S)
         raw = re.sub(r"<!--.*?-->", "", raw, flags=re.S)
+        raw = clean_svg_colors(raw)
         svg = re.sub(r"<svg\b([^>]*)>", clean_svg_root, raw, count=1, flags=re.S).strip()
     ICON_CACHE[icon] = svg
     return svg
@@ -134,14 +186,27 @@ def social_links():
             continue
         name = str(link.get("name", ""))
         icon = str(link.get("icon", ""))
+        color = str(link.get("color") or DEFAULT_ICON_COLORS.get(icon, "")).strip()
         external = url.startswith("http://") or url.startswith("https://")
         attrs = f' href="{esc(url)}" aria-label="{esc(name)}" title="{esc(name)}"'
         if external:
             attrs += ' target="_blank" rel="noopener noreferrer"'
+        if color:
+            attrs += f' style="--icon-color: {esc(color)}"'
+            if is_dark_on_dark(color):
+                attrs += ' data-dark="true"'
         items.append(f"<a{attrs}>{icon_svg(icon, name)}</a>")
     if not items:
         return ""
     return f'<nav class="social" aria-label="Social links">{"".join(items)}</nav>'
+
+
+def hidden_link_names():
+    names = []
+    for link in SITE.get("links", []):
+        if not str(link.get("url", "")).strip():
+            names.append(str(link.get("name", "")))
+    return names
 
 
 def read_document(path, require_date=True):
@@ -562,6 +627,11 @@ def clean_section(directory):
 
 
 def build():
+    hidden = hidden_link_names()
+    if hidden:
+        print("已隐藏（url 为空）：" + "、".join(hidden))
+    else:
+        print("已隐藏（url 为空）：无")
     for section in SECTIONS:
         clean_section(SECTIONS[section]["out"])
     section_posts = {}

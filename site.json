@@ -13,32 +13,38 @@
     {
       "name": "GitHub",
       "url": "https://github.com/anselljx",
-      "icon": "github"
+      "icon": "github",
+      "color": "#181717"
     },
     {
       "name": "LinkedIn",
-      "url": "www.linkedin.com/in/ansel-liu-15000b441",
-      "icon": "linkedin"
+      "url": "https://www.linkedin.com/in/ansel-liu-15000b441",
+      "icon": "linkedin",
+      "color": "#0A66C2"
     },
     {
       "name": "YouTube",
       "url": "http://www.youtube.com/@AnselLiu-lch",
-      "icon": "youtube"
+      "icon": "youtube",
+      "color": "#FF0000"
     },
     {
       "name": "Substack",
       "url": "https://substack.com/@anselliu1",
-      "icon": "substack"
+      "icon": "substack",
+      "color": "#FF6719"
     },
     {
       "name": "RSS",
       "url": "/feed.xml",
-      "icon": "rss"
+      "icon": "rss",
+      "color": "#FFA500"
     },
     {
       "name": "Gmail",
       "url": "mailto:anselljx@gmail.com",
-      "icon": "gmail"
+      "icon": "gmail",
+      "color": "#EA4335"
     }
   ]
 }
