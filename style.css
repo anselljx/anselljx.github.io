@@ -19,3 +19,121 @@ a {
     color: #ddd;
   }
 }
+
+article img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+article blockquote {
+  margin: 1.5em 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+pre {
+  overflow-x: auto;
+  padding: 1rem 1.2rem;
+  background: var(--line);
+  border-radius: 8px;
+  line-height: 1.6;
+}
+
+pre code {
+  padding: 0;
+  background: none;
+}
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+.codehilite .hll { background-color: #6e7681 }
+.codehilite { background: #0d1117; color: #E6EDF3 }
+.codehilite .c { color: #8B949E; font-style: italic }
+.codehilite .err { color: #F85149 }
+.codehilite .esc { color: #E6EDF3 }
+.codehilite .g { color: #E6EDF3 }
+.codehilite .k { color: #FF7B72 }
+.codehilite .l { color: #A5D6FF }
+.codehilite .n { color: #E6EDF3 }
+.codehilite .o { color: #FF7B72; font-weight: bold }
+.codehilite .x { color: #E6EDF3 }
+.codehilite .p { color: #E6EDF3 }
+.codehilite .ch { color: #8B949E; font-style: italic }
+.codehilite .cm { color: #8B949E; font-style: italic }
+.codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic }
+.codehilite .cpf { color: #8B949E; font-style: italic }
+.codehilite .c1 { color: #8B949E; font-style: italic }
+.codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic }
+.codehilite .gd { color: #FFA198; background-color: #490202 }
+.codehilite .ge { color: #E6EDF3; font-style: italic }
+.codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic }
+.codehilite .gr { color: #FFA198 }
+.codehilite .gh { color: #79C0FF; font-weight: bold }
+.codehilite .gi { color: #56D364; background-color: #0F5323 }
+.codehilite .go { color: #8B949E }
+.codehilite .gp { color: #8B949E }
+.codehilite .gs { color: #E6EDF3; font-weight: bold }
+.codehilite .gu { color: #79C0FF }
+.codehilite .gt { color: #FF7B72 }
+.codehilite .g-Underline { color: #E6EDF3; text-decoration: underline }
+.codehilite .kc { color: #79C0FF }
+.codehilite .kd { color: #FF7B72 }
+.codehilite .kn { color: #FF7B72 }
+.codehilite .kp { color: #79C0FF }
+.codehilite .kr { color: #FF7B72 }
+.codehilite .kt { color: #FF7B72 }
+.codehilite .ld { color: #79C0FF }
+.codehilite .m { color: #A5D6FF }
+.codehilite .s { color: #A5D6FF }
+.codehilite .na { color: #E6EDF3 }
+.codehilite .nb { color: #E6EDF3 }
+.codehilite .nc { color: #F0883E; font-weight: bold }
+.codehilite .no { color: #79C0FF; font-weight: bold }
+.codehilite .nd { color: #D2A8FF; font-weight: bold }
+.codehilite .ni { color: #FFA657 }
+.codehilite .ne { color: #F0883E; font-weight: bold }
+.codehilite .nf { color: #D2A8FF; font-weight: bold }
+.codehilite .nl { color: #79C0FF; font-weight: bold }
+.codehilite .nn { color: #FF7B72 }
+.codehilite .nx { color: #E6EDF3 }
+.codehilite .py { color: #79C0FF }
+.codehilite .nt { color: #7EE787 }
+.codehilite .nv { color: #79C0FF }
+.codehilite .ow { color: #FF7B72; font-weight: bold }
+.codehilite .pm { color: #E6EDF3 }
+.codehilite .w { color: #6E7681 }
+.codehilite .mb { color: #A5D6FF }
+.codehilite .mf { color: #A5D6FF }
+.codehilite .mh { color: #A5D6FF }
+.codehilite .mi { color: #A5D6FF }
+.codehilite .mo { color: #A5D6FF }
+.codehilite .sa { color: #79C0FF }
+.codehilite .sb { color: #A5D6FF }
+.codehilite .sc { color: #A5D6FF }
+.codehilite .dl { color: #79C0FF }
+.codehilite .sd { color: #A5D6FF }
+.codehilite .s2 { color: #A5D6FF }
+.codehilite .se { color: #79C0FF }
+.codehilite .sh { color: #79C0FF }
+.codehilite .si { color: #A5D6FF }
+.codehilite .sx { color: #A5D6FF }
+.codehilite .sr { color: #79C0FF }
+.codehilite .s1 { color: #A5D6FF }
+.codehilite .ss { color: #A5D6FF }
+.codehilite .bp { color: #E6EDF3 }
+.codehilite .fm { color: #D2A8FF; font-weight: bold }
+.codehilite .vc { color: #79C0FF }
+.codehilite .vg { color: #79C0FF }
+.codehilite .vi { color: #79C0FF }
+.codehilite .vm { color: #79C0FF }
+.codehilite .il { color: #A5D6FF }
+.codehilite {
+  overflow-x: auto;
+  border-radius: 8px;
+}
+.codehilite pre {
+  margin: 0;
+  background: transparent;
+}
