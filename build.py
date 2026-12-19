@@ -710,7 +710,7 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
 <link rel="alternate" type="application/atom+xml" title="{esc(site_name)}" href="{feed_href}">
 <title>{esc(full_title)}</title>
 {THEME_SCRIPT}
