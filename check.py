@@ -4,6 +4,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from PIL import Image
+
 ROOT = Path(__file__).parent
 
 
@@ -23,6 +25,7 @@ class LinkParser(HTMLParser):
 
 def main():
     issues = []
+    warnings = []
     html_files = [ROOT / "index.html", ROOT / "about.html", ROOT / "404.html"]
     for section in ("blog", "notes"):
         directory = ROOT / section
@@ -74,10 +77,31 @@ def main():
             json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
             issues.append(f"{rel} → JSON 解析失败：{error}")
+    images = ROOT / "images"
+    if images.exists():
+        for path in sorted(images.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(ROOT).as_posix()
+            size = path.stat().st_size
+            if size > 800 * 1024:
+                warnings.append(f"警告：{rel} 大小为 {size} 字节，超过 800KB")
+            if path.suffix.lower() in (".jpg", ".jpeg", ".webp"):
+                try:
+                    with Image.open(path) as image:
+                        gps = image.getexif().get_ifd(0x8825)
+                        if gps:
+                            issues.append(f"{rel} → 含有 GPS EXIF 信息")
+                except Exception as error:
+                    issues.append(f"{rel} → 图片读取失败：{error}")
     if issues:
         for issue in issues:
             print(issue)
+        for warning in warnings:
+            print(warning)
         raise SystemExit(1)
+    for warning in warnings:
+        print(warning)
     print(f"OK {len(html_files)} pages")
 
 

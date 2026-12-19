@@ -1,0 +1,58 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Preview",
+      "type": "shell",
+      "command": ".\\preview.bat",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Publish",
+      "type": "shell",
+      "command": ".\\publish.bat",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "New Post",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "new.py",
+        "${input:section}",
+        "${input:title}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "section",
+      "type": "pickString",
+      "description": "Choose a section",
+      "options": [
+        "blog",
+        "notes"
+      ],
+      "default": "blog"
+    },
+    {
+      "id": "title",
+      "type": "promptString",
+      "description": "Post title"
+    }
+  ]
+}

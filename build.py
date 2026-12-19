@@ -1,12 +1,14 @@
 import html
 import json
 import re
+import subprocess
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlsplit
 
 import markdown
+from markdown.extensions.toc import slugify_unicode
 from pygments.formatters import HtmlFormatter
 
 ROOT = Path(__file__).parent
@@ -41,7 +43,7 @@ MONTH_NAMES = [
     "December",
 ]
 
-MARKDOWN_EXTENSIONS = ["fenced_code", "codehilite", "tables", "pymdownx.arithmatex"]
+MARKDOWN_EXTENSIONS = ["fenced_code", "codehilite", "tables", "pymdownx.arithmatex", "footnotes", "admonition", "toc", "sane_lists"]
 MARKDOWN_CONFIG = {
     "codehilite": {
         "guess_lang": False,
@@ -50,7 +52,14 @@ MARKDOWN_CONFIG = {
     "pymdownx.arithmatex": {
         "generic": True,
     },
+    "toc": {
+        "permalink": "#",
+        "toc_depth": "2-3",
+        "slugify": slugify_unicode,
+    },
 }
+
+SLUG_RE = re.compile(r"^[a-z0-9-]+$")
 
 THEME_SCRIPT = """<script>
 (function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)})();
@@ -209,12 +218,44 @@ def hidden_link_names():
     return names
 
 
-def read_document(path, require_date=True):
+def validate_date(value, rel, field):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise SystemExit(f"{rel}：{field} 字段格式错误，应为 YYYY-MM-DD，当前为：{value}")
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        raise SystemExit(f"{rel}：{field} 字段不是有效日期：{value}")
+
+
+def git_first_commit_date(path):
     rel = path.relative_to(ROOT).as_posix()
-    text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    try:
+        result = subprocess.run(
+            ["git", "log", "--follow", "--diff-filter=A", "--format=%ad", "--date=short", "--", rel],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except (FileNotFoundError, OSError):
+        return None
+    if result.returncode != 0:
+        return None
+    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    if not lines:
+        return None
+    return lines[-1]
+
+
+def file_modified_date(path):
+    return datetime.fromtimestamp(path.stat().st_mtime).date().isoformat()
+
+
+def split_front_matter(text, rel):
     lines = text.split("\n")
     if not lines or lines[0].strip() != "---":
-        raise SystemExit(f"{rel}：缺少文件头，文章开头需要用 --- 包住 title 和 date")
+        return {}, text
     end = None
     for index in range(1, len(lines)):
         if lines[index].strip() == "---":
@@ -230,39 +271,145 @@ def read_document(path, require_date=True):
             raise SystemExit(f"{rel}：文件头格式错误，应为 key: value，当前行：{line}")
         key, _, value = line.partition(":")
         meta[key.strip()] = value.strip()
-    body = "\n".join(lines[end + 1:])
-    title = meta.get("title", "").strip()
-    date_value = meta.get("date", "").strip()
-    missing = []
-    if not title:
-        missing.append("title")
-    if require_date and not date_value:
-        missing.append("date")
-    if missing:
-        raise SystemExit(f"{rel}：文件头缺少字段：{'、'.join(missing)}")
-    if date_value:
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_value):
-            raise SystemExit(f"{rel}：date 字段格式错误，应为 YYYY-MM-DD，当前为：{date_value}")
+    return meta, "\n".join(lines[end + 1:])
+
+
+def strip_first_h1(body):
+    lines = body.split("\n")
+    in_fence = False
+    for index, line in enumerate(lines):
+        stripped = line.lstrip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_fence = not in_fence
+            continue
+        if not in_fence and line.startswith("# "):
+            title = line[2:].strip()
+            if title:
+                del lines[index]
+                return title, "\n".join(lines)
+    return None, body
+
+
+def validate_slug(path):
+    stem = path.stem
+    if SLUG_RE.fullmatch(stem):
+        return
+    rel = path.relative_to(ROOT).as_posix()
+    suggested = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-") or "post"
+    raise SystemExit(
+        f"{rel}：文件名不符合规则，只能包含小写英文字母、数字和短横线；建议改为 {suggested}.md"
+    )
+
+
+def count_toc_entries(tokens):
+    total = 0
+    for token in tokens:
+        total += 1
+        total += count_toc_entries(token.get("children", []))
+    return total
+
+
+def resolve_images(path, content):
+    rel = path.relative_to(ROOT).as_posix()
+    pattern = re.compile(r"""(<img\b[^>]*?\bsrc=)(["'])([^"']+)\2""", re.I)
+
+    def repl(match):
+        prefix, quote_char, src = match.group(1), match.group(2), match.group(3)
+        if src.startswith(("http://", "https://", "data:", "//")):
+            return match.group(0)
+        parts = urlsplit(src)
+        raw_path = unquote(parts.path)
+        suffix = (f"?{parts.query}" if parts.query else "") + (f"#{parts.fragment}" if parts.fragment else "")
+        if raw_path.startswith("/"):
+            target = ROOT / raw_path.lstrip("/")
+            if not target.exists():
+                print(f"警告：{rel} 引用的图片 {src} 不存在")
+            return match.group(0)
+        target = (path.parent / raw_path).resolve()
+        if not target.exists():
+            print(f"警告：{rel} 引用的图片 {src} 不存在")
+        images_root = (ROOT / "images").resolve()
         try:
-            datetime.strptime(date_value, "%Y-%m-%d")
+            relative = target.relative_to(images_root)
         except ValueError:
-            raise SystemExit(f"{rel}：date 字段不是有效日期：{date_value}")
+            return match.group(0)
+        new_src = "/images/" + quote(relative.as_posix(), safe="/") + suffix
+        return f"{prefix}{quote_char}{new_src}{quote_char}"
+
+    return pattern.sub(repl, content)
+
+
+def convert_figures(content):
+    pattern = re.compile(r'<p>\s*(<img\b[^>]*\btitle="([^"]*)"[^>]*>)\s*</p>', re.S)
+
+    def repl(match):
+        image = match.group(1)
+        caption = esc(html.unescape(match.group(2)))
+        image = re.sub(r'\s+title="[^"]*"', "", image, count=1)
+        return f"<figure>{image}<figcaption>{caption}</figcaption></figure>"
+
+    return pattern.sub(repl, content)
+
+
+def strip_navigation(content):
+    content = re.sub(r'<details\b[^>]*class="toc"[^>]*>.*?</details>', "", content, flags=re.S | re.I)
+    return re.sub(r'<a\b[^>]*class="headerlink"[^>]*>.*?</a>', "", content, flags=re.S | re.I)
+
+
+def read_document(path, auto_toc=True):
+    rel = path.relative_to(ROOT).as_posix()
+    text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    meta, body = split_front_matter(text, rel)
+    title = meta.get("title", "").strip()
+    if not title:
+        h1_title, body = strip_first_h1(body)
+        title = h1_title or path.stem.replace("-", " ").capitalize()
+    date_value = meta.get("date", "").strip()
+    if date_value:
+        validate_date(date_value, rel, "date")
+    else:
+        date_value = git_first_commit_date(path) or file_modified_date(path)
+    updated_value = meta.get("updated", "").strip()
+    if updated_value:
+        validate_date(updated_value, rel, "updated")
+    draft = meta.get("draft", "").strip().lower() == "true"
+    toc_setting = None
+    if "toc" in meta:
+        toc_value = meta["toc"].strip().lower()
+        if toc_value == "true":
+            toc_setting = True
+        elif toc_value == "false":
+            toc_setting = False
     tags = parse_tags(meta.get("tags", ""))
-    content = markdown.markdown(
-        body,
+    md = markdown.Markdown(
         extensions=MARKDOWN_EXTENSIONS,
         extension_configs=MARKDOWN_CONFIG,
     )
+    content = md.convert(body)
+    content = resolve_images(path, content)
+    content = convert_figures(content)
+    heading_count = count_toc_entries(md.toc_tokens)
+    show_toc = False
+    if toc_setting is True:
+        show_toc = True
+    elif toc_setting is None and auto_toc and heading_count >= 3:
+        show_toc = True
+    if show_toc and md.toc:
+        content = f'<details class="toc" open><summary>Contents</summary>{md.toc}</details>' + content
+    clean_content = strip_navigation(content)
     summary = meta.get("summary", "").strip()
     if not summary:
-        summary = make_auto_summary(content)
+        summary = make_auto_summary(clean_content)
     return {
         "title": title,
         "date": date_value,
+        "updated": updated_value,
         "tags": tags,
         "summary": summary,
-        "text": plain_text(content),
+        "text": plain_text(clean_content),
         "content": content,
+        "draft": draft,
+        "toc": toc_setting,
     }
 
 
@@ -288,7 +435,7 @@ def first_paragraph_text(content):
 
 
 def make_auto_summary(content):
-    text = first_paragraph_text(content)
+    text = first_paragraph_text(strip_navigation(content))
     length = int(SITE.get("summary_length", 60))
     if len(text) > length:
         return text[:length] + "…"
@@ -296,6 +443,7 @@ def make_auto_summary(content):
 
 
 def plain_text(content):
+    content = strip_navigation(content)
     content = re.sub(r"<br\s*/?>", "\n", content, flags=re.I)
     content = re.sub(
         r"</(?:p|div|li|h[1-6]|pre|blockquote|tr|table|ul|ol)>",
@@ -313,24 +461,16 @@ def plain_text(content):
     return "\n".join(lines)
 
 
-def warn_missing_images(path, content):
-    rel = path.relative_to(ROOT).as_posix()
-    pattern = re.compile(r"""src=["'](/images/[^"']+)["']""")
-    for match in pattern.finditer(content):
-        image = match.group(1)
-        clean = unquote(image.split("#", 1)[0].split("?", 1)[0])
-        target = ROOT / clean.lstrip("/")
-        if not target.exists():
-            print(f"警告：{rel} 引用的图片 {image} 不存在")
-
-
 def load_post(path, section):
+    validate_slug(path)
     document = read_document(path)
+    if document["draft"]:
+        print(f"已跳过草稿：{path.relative_to(ROOT).as_posix()}")
+        return None
     slug = path.stem
     document["slug"] = slug
     document["section"] = section
     document["url"] = f"/{section}/{quote(slug, safe='')}.html"
-    warn_missing_images(path, document["content"])
     return document
 
 
@@ -416,10 +556,13 @@ def article_content(post):
             for tag in post["tags"]
         )
         tags = f'<span class="post-tags">{tag_links}</span>'
+    updated = ""
+    if post.get("updated"):
+        updated = f'<span class="post-updated">Updated {esc(post["updated"])}</span>'
     return (
         '<article class="post">'
         f'<h1>{esc(post["title"])}</h1>'
-        f'<p class="post-meta"><time datetime="{esc(post["date"])}">{esc(post["date"])}</time>{tags}</p>'
+        f'<p class="post-meta"><time datetime="{esc(post["date"])}">{esc(post["date"])}</time>{updated}{tags}</p>'
         f'<div class="article-body">{post["content"]}</div>'
         '</article>'
     )
@@ -498,7 +641,8 @@ def feed_xml(posts, title, feed_url, alternate_url):
     ET.SubElement(author, "name").text = SITE.get("display_name", SITE["name"])
     ET.SubElement(feed, "generator").text = SITE["name"]
     if posts:
-        updated = f"{posts[0]['date']}T00:00:00+08:00"
+        updated = max(post.get("updated") or post["date"] for post in posts[:20])
+        updated = f"{updated}T00:00:00+08:00"
     else:
         updated = f"{datetime.now().date().isoformat()}T00:00:00+08:00"
     ET.SubElement(feed, "updated").text = updated
@@ -508,12 +652,13 @@ def feed_xml(posts, title, feed_url, alternate_url):
         ET.SubElement(entry, "id").text = absolute_url(post["url"])
         ET.SubElement(entry, "link", {"href": absolute_url(post["url"]), "rel": "alternate", "type": "text/html"})
         ET.SubElement(entry, "published").text = f"{post['date']}T00:00:00+08:00"
-        ET.SubElement(entry, "updated").text = f"{post['date']}T00:00:00+08:00"
+        entry_updated = post.get("updated") or post["date"]
+        ET.SubElement(entry, "updated").text = f"{entry_updated}T00:00:00+08:00"
         ET.SubElement(entry, "summary").text = post["summary"]
         for tag in post["tags"]:
             ET.SubElement(entry, "category", {"term": tag})
         content = ET.SubElement(entry, "content", {"type": "html"})
-        content.text = absolutize_html(post["content"])
+        content.text = absolutize_html(strip_navigation(post["content"]))
     ET.indent(feed, space="  ")
     xml = '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(feed, encoding="unicode") + "\n"
     ET.fromstring(xml.encode("utf-8"))
@@ -636,7 +781,11 @@ def build():
         clean_section(SECTIONS[section]["out"])
     section_posts = {}
     for section, info in SECTIONS.items():
-        posts = [load_post(path, section) for path in sorted(info["src"].glob("*.md"))]
+        posts = []
+        for path in sorted(info["src"].glob("*.md")):
+            post = load_post(path, section)
+            if post is not None:
+                posts.append(post)
         posts.sort(key=lambda post: (post["date"], post["title"]), reverse=True)
         section_posts[section] = posts
         sidebar = sidebar_section(section, posts)
@@ -698,8 +847,7 @@ def build():
     INDEX_OUT.write_text(home_page, encoding="utf-8")
     if not ABOUT_SRC.exists():
         raise SystemExit("src/about.md：文件不存在")
-    about = read_document(ABOUT_SRC, require_date=False)
-    warn_missing_images(ABOUT_SRC, about["content"])
+    about = read_document(ABOUT_SRC, auto_toc=False)
     about_page = render_shell(
         about["title"],
         "about",

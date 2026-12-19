@@ -6,6 +6,11 @@
   --line: #e8e8e6;
   --accent: #2f6fed;
   --inline-bg: #f1f1ef;
+  --admonition-bg: #f5f7fa;
+  --admonition-note: #2f6fed;
+  --admonition-tip: #1b8a5a;
+  --admonition-warning: #b7791f;
+  --admonition-danger: #c0392b;
   --font-body: Verdana, Geneva, "DejaVu Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-code: ui-monospace, "SF Mono", Consolas, monospace;
   color-scheme: light;
@@ -18,6 +23,11 @@
   --line: #2a2a2a;
   --accent: #7aa2ff;
   --inline-bg: #232323;
+  --admonition-bg: #1c1c1c;
+  --admonition-note: #7aa2ff;
+  --admonition-tip: #5fd38d;
+  --admonition-warning: #f0b35a;
+  --admonition-danger: #ff7b72;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -29,6 +39,11 @@
     --line: #2a2a2a;
     --accent: #7aa2ff;
     --inline-bg: #232323;
+    --admonition-bg: #1c1c1c;
+    --admonition-note: #7aa2ff;
+    --admonition-tip: #5fd38d;
+    --admonition-warning: #f0b35a;
+    --admonition-danger: #ff7b72;
     color-scheme: dark;
   }
 }
@@ -553,6 +568,122 @@ button {
   margin: 1.8rem 0 0.6rem;
   font-size: 1rem;
   line-height: 1.5;
+}
+.article-body h1,
+.article-body h2,
+.article-body h3,
+.article-body h4,
+.article-body h5,
+.article-body h6 {
+  scroll-margin-top: 1.5rem;
+}
+.article-body .headerlink {
+  margin-left: 0.35rem;
+  color: var(--faint);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.article-body h1:hover .headerlink,
+.article-body h2:hover .headerlink,
+.article-body h3:hover .headerlink,
+.article-body h4:hover .headerlink,
+.article-body h5:hover .headerlink,
+.article-body h6:hover .headerlink,
+.article-body .headerlink:focus {
+  opacity: 1;
+}
+.article-body details.toc {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.article-body details.toc > summary {
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+.article-body details.toc .toc ul {
+  margin: 0;
+  padding-left: 1rem;
+  list-style: none;
+}
+.article-body details.toc .toc > ul {
+  padding-left: 0;
+}
+.article-body details.toc .toc li {
+  margin: 0.15rem 0;
+}
+.article-body details.toc .toc a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.article-body details.toc .toc a:hover {
+  color: var(--accent);
+}
+.article-body .footnote {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.article-body .footnote hr {
+  display: none;
+}
+.article-body .footnote a {
+  color: var(--accent);
+}
+.article-body .admonition {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--admonition-note);
+  border-radius: 4px;
+  background: var(--admonition-bg);
+}
+.article-body .admonition > :last-child {
+  margin-bottom: 0;
+}
+.article-body .admonition-title {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+.article-body .admonition.note {
+  border-left-color: var(--admonition-note);
+}
+.article-body .admonition.note .admonition-title {
+  color: var(--admonition-note);
+}
+.article-body .admonition.tip {
+  border-left-color: var(--admonition-tip);
+}
+.article-body .admonition.tip .admonition-title {
+  color: var(--admonition-tip);
+}
+.article-body .admonition.warning {
+  border-left-color: var(--admonition-warning);
+}
+.article-body .admonition.warning .admonition-title {
+  color: var(--admonition-warning);
+}
+.article-body .admonition.danger {
+  border-left-color: var(--admonition-danger);
+}
+.article-body .admonition.danger .admonition-title {
+  color: var(--admonition-danger);
+}
+.article-body figure {
+  margin: 1.5rem 0;
+}
+.article-body figure img {
+  margin: 0 auto;
+}
+.article-body figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
 }
 .article-body p {
   margin: 0 0 1rem;
