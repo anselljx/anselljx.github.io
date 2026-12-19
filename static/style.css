@@ -866,17 +866,6 @@ button {
   font-weight: 700;
   line-height: 1.25;
 }
-.school {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-}
-.school .school-logo {
-  flex: 0 0 auto;
-  height: 28px;
-  width: auto;
-  margin: 0;
-}
 .image-zoom {
   max-width: 92vw;
   max-height: 92vh;

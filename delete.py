@@ -100,7 +100,6 @@ def protected_images(root):
                 add(f"static/images/icons/{icon}.svg", "站点图标")
     add("static/images/avatar.jpg", "站点头像")
     add("static/images/avatar.svg", "站点头像")
-    add("static/images/bjtu-logo.png", "about 页面图片")
     add("static/images/favicon-source.png", "favicon 源图")
     for path in sorted((root / "static" / "images" / "icons").glob("*")):
         if path.is_file():

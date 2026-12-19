@@ -4,7 +4,7 @@ title: About
 
 <p class="hello"><span class="wave">👋</span> Hi, I'm Ansel</p>
 
-<p class="school"><img class="school-logo" src="/images/bjtu-logo.png" alt="Beijing Jiaotong University"> Since 2025, I've been learning CS at Beijing Jiaotong University.</p>
+<p>Since 2025, I've been learning CS at Beijing Jiaotong University.</p>
 
 I'm trying to survive!! I'm going to learn CS61C, OS, and a lot more mathematics. Come with me now.
 
