@@ -4,6 +4,7 @@
   --muted: #7a7a7a;
   --faint: #a0a0a0;
   --line: #e8e8e6;
+  --leading: 1.55;
   --accent: #2f6fed;
   --inline-bg: #f1f1ef;
   --admonition-bg: #f5f7fa;
@@ -617,6 +618,7 @@ button {
 .article-body {
   min-width: 0;
   overflow-wrap: anywhere;
+  line-height: var(--leading);
 }
 .article-body h2 {
   margin: 2.2rem 0 0.75rem;
@@ -755,7 +757,7 @@ button {
   text-align: center;
 }
 .article-body p {
-  margin: 0 0 1rem;
+  margin: 0 0 0.9em;
 }
 .article-body ul,
 .article-body ol {
@@ -764,6 +766,7 @@ button {
 }
 .article-body li {
   margin: 0.2rem 0;
+  line-height: var(--leading);
 }
 .article-body a {
   color: var(--accent);
@@ -796,6 +799,7 @@ button {
   padding-left: 1rem;
   border-left: 2px solid var(--line);
   color: var(--muted);
+  line-height: var(--leading);
 }
 .article-body hr {
   margin: 2rem 0;
@@ -849,7 +853,7 @@ button {
   background: transparent;
   font-family: var(--font-code);
   font-size: 0.84rem;
-  line-height: 1.65;
+  line-height: 1.45;
   tab-size: 4;
 }
 .codehilite code {
