@@ -1,0 +1,38 @@
+{
+  "name": "anselljx",
+  "intro": "写代码，也写点别的。",
+  "quote": "",
+  "quote_source": "",
+  "avatar": "/images/avatar.svg",
+  "site_url": "https://anselljx.com",
+  "page_size": 10,
+  "home_limit": 8,
+  "summary_length": 60,
+  "links": [
+    {
+      "name": "GitHub",
+      "url": "",
+      "icon": "github"
+    },
+    {
+      "name": "Substack",
+      "url": "",
+      "icon": "substack"
+    },
+    {
+      "name": "LinkedIn",
+      "url": "",
+      "icon": "linkedin"
+    },
+    {
+      "name": "RSS",
+      "url": "/feed.xml",
+      "icon": "rss"
+    },
+    {
+      "name": "Email",
+      "url": "",
+      "icon": "mail"
+    }
+  ]
+}

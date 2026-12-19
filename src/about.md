@@ -1,10 +1,24 @@
 ---
 title: About
-date: 2026-12-18
 ---
 
-# 关于
+<p class="hello"><span class="wave">👋</span> Hi, I'm Ansel</p>
 
-这里是 anselljx 的静态博客，写代码，也写点别的。
+<p class="school"><img class="school-logo" src="/images/bjtu-logo.png" alt="Beijing Jiaotong University"> Since 2025, I've been learning CS at Beijing Jiaotong University.</p>
 
-通过导航可以浏览博客和笔记。
+I'm trying to survive!! I'm going to learn CS61C, OS, and a lot more mathematics. Come with me now.
+
+## Want to know me more?
+
+- I love learning English. Let's go.
+- Reading and watching films are what I do in my free time. Hoping to talk with you about them.
+- Favorite football team: Inter Milan.
+- My dream is to become a film director or a music creator.
+
+## About this site
+
+**Blog** is where I write for others. **Notes** is where I write for myself: course notes, things I am studying, and the mistakes I make along the way. Everything here is a work in progress.
+
+## Find me
+
+The links are under my avatar: GitHub, Substack, LinkedIn, and an RSS feed if you would like to follow along.

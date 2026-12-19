@@ -1,9 +1,10 @@
 import html
 import json
 import re
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import markdown
 from pygments.formatters import HtmlFormatter
@@ -19,18 +20,8 @@ ABOUT_OUT = ROOT / "about.html"
 INDEX_OUT = ROOT / "index.html"
 HIGHLIGHT_OUT = ROOT / "highlight.css"
 MATH_OUT = ROOT / "math.js"
-
-CONFIG = {
-    "name": "anselljx",
-    "tagline": "写代码，也写点别的。",
-    "home_limit": 8,
-    "avatar": "/images/avatar.svg",
-    "social": {
-        "GitHub": "",
-        "X": "",
-        "LinkedIn": "",
-    },
-}
+FEED_OUT = ROOT / "feed.xml"
+SITE_FILE = ROOT / "site.json"
 
 MARKDOWN_EXTENSIONS = ["fenced_code", "codehilite", "tables", "pymdownx.arithmatex"]
 MARKDOWN_CONFIG = {
@@ -58,12 +49,70 @@ MATH_JS = r"""renderMathInElement(document.querySelector("article"), {
 });
 """
 
+ICONS = {
+    "github": '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>',
+    "substack": '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg>',
+    "linkedin": '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5.2 8.6H2.1V20h3.1V8.6zM3.65 3.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM20.9 13.2c0-3.1-1.7-5-4.3-5-1.6 0-2.8.9-3.4 2v-1.6H10.1V20h3.1v-5.9c0-1.4.6-2.4 1.9-2.4 1.2 0 1.8.9 1.8 2.4V20h3.1v-6.8z"/></svg>',
+    "rss": '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4.5 10.5a9 9 0 0 1 9 9"/><path d="M4.5 4.5a15 15 0 0 1 15 15"/><circle cx="6" cy="18" r="2" fill="currentColor" stroke="none"/></svg>',
+    "mail": '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>',
+}
+
 
 def esc(value):
     return html.escape(str(value), quote=True)
 
 
-def read_document(path):
+def load_site():
+    try:
+        text = SITE_FILE.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        raise SystemExit("site.json：文件不存在")
+    try:
+        site = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise SystemExit(
+            f"site.json：JSON 格式错误（第 {error.lineno} 行第 {error.colno} 列）：{error.msg}"
+        )
+    if not isinstance(site, dict):
+        raise SystemExit("site.json：顶层必须是 JSON 对象")
+    site.setdefault("avatar", "/images/avatar.svg")
+    site.setdefault("page_size", 10)
+    site.setdefault("summary_length", 60)
+    site.setdefault("home_limit", 8)
+    site.setdefault("links", [])
+    return site
+
+
+SITE = load_site()
+
+
+def icon_svg(icon, name):
+    svg = ICONS.get(icon)
+    if svg:
+        return svg
+    letter = esc((name or "?").strip()[:1].upper() or "?")
+    return f'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><text x="12" y="17" text-anchor="middle" font-family="Verdana, sans-serif" font-size="14" font-weight="700" fill="currentColor">{letter}</text></svg>'
+
+
+def social_links():
+    items = []
+    for link in SITE.get("links", []):
+        url = str(link.get("url", "")).strip()
+        if not url:
+            continue
+        name = str(link.get("name", ""))
+        icon = str(link.get("icon", ""))
+        external = not url.startswith("/")
+        attrs = f' href="{esc(url)}" aria-label="{esc(name)}" title="{esc(name)}"'
+        if external:
+            attrs += ' target="_blank" rel="noopener noreferrer"'
+        items.append(f"<a{attrs}>{icon_svg(icon, name)}</a>")
+    if not items:
+        return ""
+    return f'<nav class="social" aria-label="社交链接">{"".join(items)}</nav>'
+
+
+def read_document(path, require_date=True):
     rel = path.relative_to(ROOT).as_posix()
     text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     lines = text.split("\n")
@@ -90,16 +139,17 @@ def read_document(path):
     missing = []
     if not title:
         missing.append("title")
-    if not date_value:
+    if require_date and not date_value:
         missing.append("date")
     if missing:
         raise SystemExit(f"{rel}：文件头缺少字段：{'、'.join(missing)}")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_value):
-        raise SystemExit(f"{rel}：date 字段格式错误，应为 YYYY-MM-DD，当前为：{date_value}")
-    try:
-        datetime.strptime(date_value, "%Y-%m-%d")
-    except ValueError:
-        raise SystemExit(f"{rel}：date 字段不是有效日期：{date_value}")
+    if date_value:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_value):
+            raise SystemExit(f"{rel}：date 字段格式错误，应为 YYYY-MM-DD，当前为：{date_value}")
+        try:
+            datetime.strptime(date_value, "%Y-%m-%d")
+        except ValueError:
+            raise SystemExit(f"{rel}：date 字段不是有效日期：{date_value}")
     tags = parse_tags(meta.get("tags", ""))
     content = markdown.markdown(
         body,
@@ -142,8 +192,9 @@ def first_paragraph_text(content):
 
 def make_auto_summary(content):
     text = first_paragraph_text(content)
-    if len(text) > 90:
-        return text[:90] + "…"
+    length = int(SITE.get("summary_length", 60))
+    if len(text) > length:
+        return text[:length] + "…"
     return text
 
 
@@ -165,12 +216,24 @@ def plain_text(content):
     return "\n".join(lines)
 
 
+def warn_missing_images(path, content):
+    rel = path.relative_to(ROOT).as_posix()
+    pattern = re.compile(r"""src=["'](/images/[^"']+)["']""")
+    for match in pattern.finditer(content):
+        image = match.group(1)
+        clean = unquote(image.split("#", 1)[0].split("?", 1)[0])
+        target = ROOT / clean.lstrip("/")
+        if not target.exists():
+            print(f"警告：{rel} 引用的图片 {image} 不存在")
+
+
 def load_post(path, section):
     document = read_document(path)
     slug = path.stem
     document["slug"] = slug
     document["section"] = section
     document["url"] = f"/{section}/{quote(slug, safe='')}.html"
+    warn_missing_images(path, document["content"])
     return document
 
 
@@ -238,8 +301,8 @@ def post_items(posts, show_section):
             '<li class="post-item">'
             '<div class="post-head">'
             f'<a class="post-title" href="{esc(post["url"])}">{esc(post["title"])}</a>'
-            f'{mark}'
             f'<time class="post-date" datetime="{esc(post["date"])}">{esc(post["date"])}</time>'
+            f'{mark}'
             '</div>'
             f'<p class="post-summary">{esc(post["summary"])}</p>'
             '</li>'
@@ -267,6 +330,7 @@ def article_content(post):
 
 def list_content(section, posts):
     label = SECTIONS[section]["label"]
+    page_size = int(SITE.get("page_size", 10))
     if posts:
         list_html = f'<ul class="post-list" data-post-list>{post_items(posts, False)}</ul>'
         empty_text = "没有符合条件的文章。"
@@ -276,11 +340,12 @@ def list_content(section, posts):
         empty_text = "这里还没有文章。"
         empty_attr = ""
     return (
-        f'<div class="list-page" data-list-page data-section="{section}" data-posts-url="{esc(f"/{section}/posts.json")}">'
+        f'<div class="list-page" data-list-page data-section="{section}" data-posts-url="{esc(f"/{section}/posts.json")}" data-page-size="{page_size}">'
         f'<h1 class="page-title">{esc(label)}</h1>'
         '<div class="filter-status" data-filter-status hidden>当前筛选：<span data-filter-summary></span><button type="button" class="clear-filters" data-clear-filters>清除全部</button></div>'
         f'{list_html}'
         f'<p class="empty" data-empty{empty_attr}>{esc(empty_text)}</p>'
+        '<nav class="pagination" data-pagination aria-label="分页" hidden></nav>'
         '</div>'
     )
 
@@ -291,8 +356,48 @@ def home_content(posts):
     return '<p class="empty">这里还没有文章。</p>'
 
 
+def absolute_url(path):
+    return SITE["site_url"].rstrip("/") + path
+
+
+def absolutize_html(content):
+    base = SITE["site_url"].rstrip("/")
+    pattern = re.compile(r"""(\b(?:href|src)=["'])(/(?!/))""", re.I)
+    return pattern.sub(lambda match: match.group(1) + base + match.group(2), content)
+
+
+def feed_xml(posts):
+    site_url = SITE["site_url"].rstrip("/")
+    feed = ET.Element("feed", {"xmlns": "http://www.w3.org/2005/Atom", "xml:lang": "zh-CN"})
+    ET.SubElement(feed, "title").text = SITE["name"]
+    ET.SubElement(feed, "subtitle").text = SITE["intro"]
+    ET.SubElement(feed, "id").text = site_url + "/"
+    ET.SubElement(feed, "link", {"href": site_url + "/", "rel": "alternate", "type": "text/html"})
+    ET.SubElement(feed, "link", {"href": site_url + "/feed.xml", "rel": "self", "type": "application/atom+xml"})
+    author = ET.SubElement(feed, "author")
+    ET.SubElement(author, "name").text = SITE["name"]
+    if posts:
+        updated = f"{posts[0]['date']}T00:00:00+08:00"
+    else:
+        updated = f"{datetime.now().date().isoformat()}T00:00:00+08:00"
+    ET.SubElement(feed, "updated").text = updated
+    for post in posts[:20]:
+        entry = ET.SubElement(feed, "entry")
+        ET.SubElement(entry, "title").text = post["title"]
+        ET.SubElement(entry, "link", {"href": absolute_url(post["url"]), "rel": "alternate", "type": "text/html"})
+        ET.SubElement(entry, "id").text = absolute_url(post["url"])
+        ET.SubElement(entry, "updated").text = f"{post['date']}T00:00:00+08:00"
+        ET.SubElement(entry, "summary").text = post["summary"]
+        content = ET.SubElement(entry, "content", {"type": "html"})
+        content.text = absolutize_html(post["content"])
+    ET.indent(feed, space="  ")
+    xml = '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(feed, encoding="unicode") + "\n"
+    ET.fromstring(xml.encode("utf-8"))
+    return xml
+
+
 def render_shell(title, active, content, sidebar_extra="", search_action=None, list_js=False):
-    site_name = CONFIG["name"]
+    site_name = SITE["name"]
     full_title = f"{title} - {site_name}" if title else site_name
     nav_items = [
         ("home", "Home", "/"),
@@ -304,12 +409,12 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
     for key, label, href in nav_items:
         current = ' class="is-active" aria-current="page"' if key == active else ""
         nav_html += f'<li><a href="{href}"{current}>{label}</a></li>'
-    social_links = "".join(
-        f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(label)}</a>'
-        for label, url in CONFIG["social"].items()
-        if url
-    )
-    social_html = f'<nav class="social" aria-label="社交链接">{social_links}</nav>' if social_links else ""
+    social_html = social_links()
+    quote_html = ""
+    if SITE.get("quote"):
+        source = SITE.get("quote_source", "")
+        source_html = f'<span class="quote-source"> — {esc(source)}</span>' if source else ""
+        quote_html = f'<p class="site-quote">{esc(SITE["quote"])}{source_html}</p>'
     search_html = ""
     if search_action:
         search_html = (
@@ -330,6 +435,7 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
+<link rel="alternate" type="application/atom+xml" title="{esc(site_name)}" href="/feed.xml">
 <title>{esc(full_title)}</title>
 {THEME_SCRIPT}
 <link rel="stylesheet" href="/highlight.css">
@@ -338,14 +444,15 @@ def render_shell(title, active, content, sidebar_extra="", search_action=None, l
 <body>
 <div class="layout">
 <aside class="sidebar">
-<a class="avatar" href="/about.html" aria-label="关于 {esc(site_name)}"><img src="{esc(CONFIG["avatar"])}" alt="{esc(site_name)}"></a>
+<a class="avatar" href="/about.html" aria-label="关于 {esc(site_name)}"><img src="{esc(SITE["avatar"])}" alt="{esc(site_name)}"></a>
 {social_html}
 {sidebar_extra}
 </aside>
 <div class="main">
 <header class="intro-card">
 <a class="site-name" href="/">{esc(site_name)}</a>
-<p class="tagline">{esc(CONFIG["tagline"])}</p>
+<p class="tagline">{esc(SITE["intro"])}</p>
+{quote_html}
 </header>
 <nav class="top-nav" aria-label="主导航">
 <ul class="nav-links">{nav_html}</ul>
@@ -434,7 +541,7 @@ def build():
     home_page = render_shell(
         "",
         "home",
-        home_content(all_posts[:CONFIG["home_limit"]]),
+        home_content(all_posts[:int(SITE.get("home_limit", 8))]),
         "",
         None,
         False,
@@ -442,7 +549,8 @@ def build():
     INDEX_OUT.write_text(home_page, encoding="utf-8")
     if not ABOUT_SRC.exists():
         raise SystemExit("src/about.md：文件不存在")
-    about = read_document(ABOUT_SRC)
+    about = read_document(ABOUT_SRC, require_date=False)
+    warn_missing_images(ABOUT_SRC, about["content"])
     about_page = render_shell(
         about["title"],
         "about",
@@ -454,6 +562,7 @@ def build():
     ABOUT_OUT.write_text(about_page, encoding="utf-8")
     HIGHLIGHT_OUT.write_text(highlight_css(), encoding="utf-8")
     MATH_OUT.write_text(MATH_JS, encoding="utf-8")
+    FEED_OUT.write_text(feed_xml(all_posts), encoding="utf-8")
     print(f"文章数量：{len(all_posts)}")
 
 

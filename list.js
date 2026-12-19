@@ -3,15 +3,18 @@
   if (!page) return;
   var section = page.getAttribute("data-section");
   var postsUrl = page.getAttribute("data-posts-url");
+  var pageSize = parseInt(page.getAttribute("data-page-size"), 10) || 10;
   var list = page.querySelector("[data-post-list]");
   var empty = page.querySelector("[data-empty]");
   var status = page.querySelector("[data-filter-status]");
   var summary = page.querySelector("[data-filter-summary]");
   var clear = page.querySelector("[data-clear-filters]");
+  var pagination = page.querySelector("[data-pagination]");
   var form = document.querySelector(".search-form");
   var input = form ? form.querySelector('input[name="q"]') : null;
   var basePath = "/" + section + "/";
-  var state = { tag: "", year: "", month: "", q: "" };
+  var state = { tag: "", year: "", month: "", q: "", page: 1 };
+  var pageInvalid = false;
   var posts = [];
   var loaded = false;
   var searchTimer = null;
@@ -25,6 +28,15 @@
     }
     state.month = month;
     state.q = (params.get("q") || "").trim();
+    var rawPage = params.get("page");
+    if (rawPage === null || rawPage === "") {
+      state.page = 1;
+    } else if (/^[1-9]\d*$/.test(rawPage)) {
+      state.page = parseInt(rawPage, 10);
+    } else {
+      state.page = 1;
+      pageInvalid = true;
+    }
   }
   function updateUrl() {
     var params = new URLSearchParams();
@@ -32,6 +44,7 @@
     if (state.year) params.set("year", state.year);
     if (state.month) params.set("month", state.month);
     if (state.q) params.set("q", state.q);
+    if (state.page > 1) params.set("page", String(state.page));
     var query = params.toString();
     window.history.replaceState(null, "", basePath + (query ? "?" + query : ""));
   }
@@ -104,13 +117,116 @@
       return true;
     });
   }
+  function pageTokens(current, total) {
+    var tokens = [];
+    if (total <= 7) {
+      for (var i = 1; i <= total; i += 1) tokens.push(i);
+      return tokens;
+    }
+    var start = Math.max(2, current - 1);
+    var end = Math.min(total - 1, current + 1);
+    if (current <= 3) {
+      start = 2;
+      end = 4;
+    }
+    if (current >= total - 2) {
+      start = total - 3;
+      end = total - 1;
+    }
+    tokens.push(1);
+    if (start > 2) tokens.push("ellipsis");
+    for (var j = start; j <= end; j += 1) tokens.push(j);
+    if (end < total - 1) tokens.push("ellipsis");
+    tokens.push(total);
+    return tokens;
+  }
+  function goToPage(target) {
+    var totalPages = Math.max(1, Math.ceil(filterPosts().length / pageSize));
+    var pageNumber = Math.min(Math.max(1, target), totalPages);
+    if (pageNumber === state.page) return;
+    state.page = pageNumber;
+    updateUrl();
+    render();
+    if (list) {
+      list.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+  function renderPagination(totalPages) {
+    if (!pagination) return;
+    pagination.innerHTML = "";
+    if (totalPages <= 1) {
+      pagination.hidden = true;
+      return;
+    }
+    pagination.hidden = false;
+    var prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "page-link";
+    prev.textContent = "上一页";
+    prev.disabled = state.page <= 1;
+    prev.addEventListener("click", function () {
+      goToPage(state.page - 1);
+    });
+    pagination.appendChild(prev);
+    pageTokens(state.page, totalPages).forEach(function (token) {
+      if (token === "ellipsis") {
+        var dots = document.createElement("span");
+        dots.className = "page-ellipsis";
+        dots.textContent = "…";
+        pagination.appendChild(dots);
+        return;
+      }
+      if (token === state.page) {
+        var current = document.createElement("span");
+        current.className = "page-current";
+        current.setAttribute("aria-current", "page");
+        current.textContent = String(token);
+        pagination.appendChild(current);
+        return;
+      }
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "page-link";
+      button.textContent = String(token);
+      button.setAttribute("aria-label", "第 " + token + " 页");
+      button.addEventListener("click", function () {
+        goToPage(token);
+      });
+      pagination.appendChild(button);
+    });
+    var next = document.createElement("button");
+    next.type = "button";
+    next.className = "page-link";
+    next.textContent = "下一页";
+    next.disabled = state.page >= totalPages;
+    next.addEventListener("click", function () {
+      goToPage(state.page + 1);
+    });
+    pagination.appendChild(next);
+  }
   function render() {
     syncActive();
     renderStatus();
     if (!loaded) return;
     var filtered = filterPosts();
+    var totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    var pageChanged = false;
+    if (state.page > totalPages) {
+      state.page = totalPages;
+      pageChanged = true;
+    }
+    if (state.page < 1) {
+      state.page = 1;
+      pageChanged = true;
+    }
+    if (pageChanged || pageInvalid) {
+      pageInvalid = false;
+      updateUrl();
+    }
+    var start = (state.page - 1) * pageSize;
+    var currentPosts = filtered.slice(start, start + pageSize);
     list.innerHTML = "";
-    filtered.forEach(function (post) {
+    currentPosts.forEach(function (post) {
       list.appendChild(makeItem(post));
     });
     if (!posts.length) {
@@ -123,8 +239,10 @@
       empty.hidden = true;
     }
     list.hidden = false;
+    renderPagination(totalPages);
   }
-  function refresh() {
+  function refresh(resetPage) {
+    if (resetPage) state.page = 1;
     updateUrl();
     render();
   }
@@ -138,7 +256,7 @@
       window.clearTimeout(searchTimer);
       searchTimer = window.setTimeout(function () {
         state.q = input.value.trim();
-        refresh();
+        refresh(true);
       }, 150);
     });
   }
@@ -147,7 +265,7 @@
       event.preventDefault();
       window.clearTimeout(searchTimer);
       state.q = input ? input.value.trim() : "";
-      refresh();
+      refresh(true);
     });
   }
   if (clear) {
@@ -158,7 +276,7 @@
       state.q = "";
       if (input) input.value = "";
       window.clearTimeout(searchTimer);
-      refresh();
+      refresh(true);
     });
   }
   document.addEventListener("click", function (event) {
@@ -187,7 +305,7 @@
         state.month = "";
       }
     }
-    refresh();
+    refresh(true);
   });
   fetch(postsUrl)
     .then(function (response) {
