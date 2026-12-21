@@ -32,15 +32,14 @@ I compared a few registrars on privacy, price, payment methods, how hard sign-up
 This part was totally finished by AI cause I have no idea about it!!!
 
 The set:
-```markdown
+
 | Type | Host | Value |
 |------|------|-------|
-| A | root domain | `185.199.108.153` |
-| A | root domain | `185.199.109.153` |
-| A | root domain | `185.199.110.153` |
-| A | root domain | `185.199.111.153` |
-| CNAME | `www` | `<your-github-username>.github.io` |
-```
+| A | root domain | 185.199.108.153 |
+| A | root domain | 185.199.109.153 |
+| A | root domain | 185.199.110.153 |
+| A | root domain | 185.199.111.153 |
+| CNAME | www | YOUR-USERNAME.github.io |
 
 Then I told GitHub the domain name in the repository's Pages settings, turned on HTTPS, and the site opened at my own domain. It was only a blank placeholder page, but it was mine.
 
