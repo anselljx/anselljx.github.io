@@ -1002,3 +1002,21 @@ button {
     content-visibility: visible !important;
   }
 }
+
+.back-to-top {
+  position: fixed;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 2px 8px #0002;
+}
+.back-to-top[hidden] { display: none; }
+.back-to-top:hover, .back-to-top:focus-visible { outline: 2px solid currentColor; }

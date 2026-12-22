@@ -42,6 +42,10 @@ Then open `http://localhost:8000`. On Windows, `setup.bat` installs dependencies
 
 ## Writing a post
 
+On Windows, run `new.bat` (or `python new.py`) and select blog or note. Enter a title or leave it blank to fill in later. The script creates the Markdown header with title, date, tags and ID. Edit `tags: []` to add tags. IDs use the section prefix, two-digit year and a two-digit uppercase base-36 counter, starting at 01. The writing guide uses 00. Drafts also count toward the next ID.
+
+You can still run `python new.py blog "My post"` or add `--draft` to create a local draft. Use `--slug` to specify a filename in command-line mode.
+
 1. Create a Markdown file in `src/blog/` or `src/notes/` with a short header:
 
    ```

@@ -33,11 +33,29 @@
       apply(next);
     });
   }
-  apply(current());
+  apply(manual ? stored : (media && media.matches ? "dark" : "light"));
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bind);
   } else {
     bind();
+  }
+  function bindTopButton() {
+    var topButton = document.querySelector(".back-to-top");
+    if (!topButton) return;
+    function update() {
+      topButton.hidden = window.scrollY < 200;
+    }
+    topButton.addEventListener("click", function () {
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    });
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindTopButton);
+  } else {
+    bindTopButton();
   }
   if (media && media.addEventListener) {
     media.addEventListener("change", function (event) {

@@ -2,7 +2,7 @@
 title: "Writing Guide: Markdown Cheat Sheet"
 date: 2026-12-19
 tags: [meta, markdown]
-id: "000000000"
+id: "N2600"
 ---
 
 This page is a live cheat sheet for the Markdown this site actually renders. Each section shows the source first, then the rendered result.

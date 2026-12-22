@@ -2,7 +2,7 @@
 title: The Birth of my site
 date: 2026-12-21
 tags: [web]
-id: "261221101"
+id: "B2601"
 ---
 
 ## First Try

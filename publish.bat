@@ -1,18 +1,22 @@
 @echo off
 setlocal
+cd /d "%~dp0"
+if errorlevel 1 goto directory_failed
+call "%~dp0python-env.bat"
+if errorlevel 1 goto python_failed
 set "message=%~1"
 if "%message%"=="" set "message=update"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "python clean_images.py"
+"%PYTHON_EXE%" clean_images.py
 if errorlevel 1 goto clean_images_failed
-powershell -NoProfile -ExecutionPolicy Bypass -Command "python make_favicon.py"
+"%PYTHON_EXE%" make_favicon.py
 if errorlevel 1 goto make_favicon_failed
-powershell -NoProfile -ExecutionPolicy Bypass -Command "python -m pytest"
+"%PYTHON_EXE%" -m pytest
 if errorlevel 1 goto pytest_failed
-powershell -NoProfile -ExecutionPolicy Bypass -Command "python build.py"
+"%PYTHON_EXE%" build.py
 if errorlevel 1 goto build_failed
-powershell -NoProfile -ExecutionPolicy Bypass -Command "python check.py"
+"%PYTHON_EXE%" check.py
 if errorlevel 1 goto check_failed
-powershell -NoProfile -ExecutionPolicy Bypass -Command "python check.py --privacy"
+"%PYTHON_EXE%" check.py --privacy
 if errorlevel 1 goto privacy_failed
 git add .
 if errorlevel 1 goto add_failed
@@ -61,4 +65,10 @@ echo Error: git pull --rebase failed.
 exit /b 1
 :push_failed
 echo Error: git push failed.
+exit /b 1
+:directory_failed
+echo Error: could not open the project directory.
+exit /b 1
+:python_failed
+echo Error: Python initialization failed.
 exit /b 1
