@@ -1,4 +1,4 @@
-markdown==3.11.4
+markdown==3.11.5
 Pygments==2.21.0
 pymdown-extensions==14.0
 Pillow==13.0.0
